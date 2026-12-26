@@ -1,1 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rocket Basic 6P Prototype</title>
+</head>
+<body>
+  <h1>Rocket Basic 6P（108枚デッキ検証）</h1>
+  <button id="regen" type="button">再生成して検証</button>
+  <pre id="out">読み込み中...</pre>
 
+  <script type="module">
+    import { generateBasicDeck, dealRoles } from "./engine/deck.js";
+
+    const out = document.getElementById("out");
+    const masterRes = await fetch("./data/cards_basic.json");
+    const master = await masterRes.json();
+
+    function runCheck() {
+      const { deck, summary } = generateBasicDeck(master);
+      const seats = dealRoles(master.roles);
+      out.textContent = JSON.stringify({ summary, deckLength: deck.length, seats }, null, 2);
+    }
+
+    document.getElementById("regen").addEventListener("click", runCheck);
+    runCheck();
+  </script>
+</body>
+</html>
