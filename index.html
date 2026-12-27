@@ -239,38 +239,75 @@
     };
 
     const POKEMON_POOL = [
-      { id: "poke_muk", name: "ベトベトン", hp: 10, roleType: "ぼうがい型", abilityName: "どくしゅ", abilityTiming: "opponent_turn", moveName: "どくどく", movePower: 2, effect: "HP:10 / ぼうがい型\n\n特性：どくしゅ（相手の番でも使える）\nバトルエリアの好きなポケモンが特殊状態になるとき、その特殊状態を「どく」に変更することができる。\n\nわざ：どくどく（2）" },
-      { id: "poke_electabuzz", name: "エレブー", hp: 8, roleType: "バランス型", abilityName: "やるき", abilityTiming: "passive", moveName: "エレキネット", movePower: 2, effect: "HP:8 / バランス型\n\n特性：やるき\n\nわざ：エレキネット（2）" },
-      { id: "poke_marowak", name: "ガラガラ", hp: 8, roleType: "ディフェンス型", abilityName: "カブトアーマー", abilityTiming: "opponent_turn", moveName: "ホネブーメラン", movePower: 2, effect: "HP:8 / ディフェンス型\n\n特性：カブトアーマー\n\nわざ：ホネブーメラン（2）" },
-      { id: "poke_kangaskhan", name: "ガルーラ", hp: 10, roleType: "アタック型", abilityName: "はやおき", abilityTiming: "passive", moveName: "きしかいせい", movePower: 3, effect: "HP:10 / アタック型\n\n特性：はやおき\n\nわざ：きしかいせい（3）" },
-      { id: "poke_gengar", name: "ゲンガー", hp: 8, roleType: "アタック型", abilityName: "のろわれボディ", abilityTiming: "opponent_turn", moveName: "たたりめ", movePower: 3, effect: "HP:8 / アタック型\n\n特性：のろわれボディ\n\nわざ：たたりめ（3）" },
-      { id: "poke_golduck", name: "ゴルダック", hp: 8, roleType: "ぼうがい型", abilityName: "すいすい", abilityTiming: "own_turn_once", moveName: "みずのはどう", movePower: 2, effect: "HP:8 / ぼうがい型\n\n特性：すいすい\n\nわざ：みずのはどう（2）" },
-      { id: "poke_gyarados", name: "ギャラドス", hp: 8, roleType: "アタック型", abilityName: "じしんかじょう", abilityTiming: "opponent_turn", moveName: "はかいこうせん", movePower: 3, effect: "HP:8 / アタック型\n\n特性：じしんかじょう\n\nわざ：はかいこうせん（3）" },
-      { id: "poke_venusaur", name: "フシギバナ", hp: 10, roleType: "ディフェンス型", abilityName: "ようりょくそ", abilityTiming: "own_turn_once", moveName: "ギガドレイン", movePower: 2, effect: "HP:10 / ディフェンス型\n\n特性：ようりょくそ\n\nわざ：ギガドレイン（2）" },
-      { id: "poke_snorlax", name: "カビゴン", hp: 12, roleType: "ディフェンス型", abilityName: "くいしんぼう", abilityTiming: "passive", moveName: "のしかかり", movePower: 2, effect: "HP:12 / ディフェンス型\n\n特性：くいしんぼう\n\nわざ：のしかかり（2）" },
-      { id: "poke_machamp", name: "カイリキー", hp: 10, roleType: "アタック型", abilityName: "こんじょう", abilityTiming: "passive", moveName: "ばくれつパンチ", movePower: 3, effect: "HP:10 / アタック型\n\n特性：こんじょう\n\nわざ：ばくれつパンチ（3）" },
-      { id: "poke_dragonite", name: "カイリュー", hp: 8, roleType: "バランス型", abilityName: "マルチスケイル", abilityTiming: "passive", moveName: "りゅうせいぐん", movePower: 2, effect: "HP:8 / バランス型\n\n特性：マルチスケイル\n\nわざ：りゅうせいぐん（2）" },
-      { id: "poke_blastoise", name: "カメックス", hp: 8, roleType: "バランス型", abilityName: "あめうけざら", abilityTiming: "own_turn_once", moveName: "なみのり", movePower: 2, effect: "HP:8 / バランス型\n\n特性：あめうけざら\n\nわざ：なみのり（2）" },
-      { id: "poke_ninetales", name: "キュウコン", hp: 8, roleType: "ぼうがい型", abilityName: "ひでり", abilityTiming: "opponent_turn", moveName: "かえんほうしゃ", movePower: 2, effect: "HP:8 / ぼうがい型\n\n特性：ひでり\n\nわざ：かえんほうしゃ（2）" },
-      { id: "poke_weezing", name: "マタドガス", hp: 8, roleType: "バランス型", abilityName: "かがくへんかガス", abilityTiming: "opponent_turn", moveName: "ヘドロウェーブ", movePower: 2, effect: "HP:8 / バランス型\n\n特性：かがくへんかガス\n\nわざ：ヘドロウェーブ（2）" },
-      { id: "poke_exeggutor", name: "ナッシー", hp: 8, roleType: "アタック型", abilityName: "しゅうかく", abilityTiming: "own_turn_once", moveName: "サイコキネシス", movePower: 3, effect: "HP:8 / アタック型\n\n特性：しゅうかく\n\nわざ：サイコキネシス（3）" },
-      { id: "poke_nidoking", name: "ニドキング", hp: 8, roleType: "アタック型", abilityName: "どくのトゲ", abilityTiming: "passive", moveName: "メガホーン", movePower: 3, effect: "HP:8 / アタック型\n\n特性：どくのトゲ\n\nわざ：メガホーン（3）" },
-      { id: "poke_primeape", name: "オコリザル", hp: 8, roleType: "バランス型", abilityName: "まけんき", abilityTiming: "opponent_turn", moveName: "インファイト", movePower: 2, effect: "HP:8 / バランス型\n\n特性：まけんき\n\nわざ：インファイト（2）" },
-      { id: "poke_cloyster", name: "パルシェン", hp: 8, roleType: "アタック型", abilityName: "スキルリンク", abilityTiming: "passive", moveName: "つららばり", movePower: 2, effect: "HP:8 / アタック型\n\n特性：スキルリンク\n\nわざ：つららばり（2）" },
-      { id: "poke_persian", name: "ペルシアン", hp: 8, roleType: "サポート型", abilityName: "じゅうなん", abilityTiming: "passive", moveName: "ネコにこばん", movePower: 2, effect: "HP:8 / サポート型\n\n特性：じゅうなん\n\nわざ：ネコにこばん（2）" },
-      { id: "poke_pidgeot", name: "ピジョット", hp: 8, roleType: "アタック型", abilityName: "するどいめ", abilityTiming: "passive", moveName: "エアスラッシュ", movePower: 3, effect: "HP:8 / アタック型\n\n特性：するどいめ\n\nわざ：エアスラッシュ（3）" },
-      { id: "poke_porygon", name: "ポリゴン", hp: 8, roleType: "ぼうがい型", abilityName: "ダウンロード", abilityTiming: "own_turn_once", moveName: "トライアタック", movePower: 2, effect: "HP:8 / ぼうがい型\n\n特性：ダウンロード\n\nわざ：トライアタック（2）" },
-      { id: "poke_aerodactyl", name: "プテラ", hp: 8, roleType: "アタック型", abilityName: "プレッシャー", abilityTiming: "opponent_turn", moveName: "はかいこうせん", movePower: 3, effect: "HP:8 / アタック型\n\n特性：プレッシャー\n\nわざ：はかいこうせん（3）" },
-      { id: "poke_chansey", name: "ラッキー", hp: 10, roleType: "サポート型", abilityName: "いやしのこころ", abilityTiming: "opponent_turn", moveName: "すてみタックル", movePower: 2, effect: "HP:10 / サポート型\n\n特性：いやしのこころ\n\nわざ：すてみタックル（2）" },
-      { id: "poke_raichu", name: "ライチュウ", hp: 8, roleType: "アタック型", abilityName: "せいでんき", abilityTiming: "opponent_turn", moveName: "かみなり", movePower: 3, effect: "HP:8 / アタック型\n\n特性：せいでんき\n\nわざ：かみなり（3）" },
-      { id: "poke_magneton", name: "レアコイル", hp: 8, roleType: "ぼうがい型", abilityName: "アナライズ", abilityTiming: "own_turn_once", moveName: "10まんボルト", movePower: 2, effect: "HP:8 / ぼうがい型\n\n特性：アナライズ\n\nわざ：10まんボルト（2）" },
-      { id: "poke_charizard", name: "リザードン", hp: 8, roleType: "アタック型", abilityName: "もうか", abilityTiming: "passive", moveName: "だいもんじ", movePower: 3, effect: "HP:8 / アタック型\n\n特性：もうか\n\nわざ：だいもんじ（3）" },
-      { id: "poke_rhydon", name: "サイドン", hp: 10, roleType: "アタック型", abilityName: "すてみ", abilityTiming: "own_turn_once", moveName: "ストーンエッジ", movePower: 3, effect: "HP:10 / アタック型\n\n特性：すてみ\n\nわざ：ストーンエッジ（3）" },
-      { id: "poke_sandslash", name: "サンドパン", hp: 8, roleType: "ぼうがい型", abilityName: "すながくれ", abilityTiming: "opponent_turn", moveName: "どろぼう", movePower: 2, effect: "HP:8 / ぼうがい型\n\n特性：すながくれ\n\nわざ：どろぼう（2）" },
-      { id: "poke_starmie", name: "スターミー", hp: 8, roleType: "バランス型", abilityName: "はっこう", abilityTiming: "own_turn_once", moveName: "サイケこうせん", movePower: 2, effect: "HP:8 / バランス型\n\n特性：はっこう\n\nわざ：サイケこうせん（2）" },
-      { id: "poke_arcanine", name: "ウインディ", hp: 8, roleType: "バランス型", abilityName: "せいぎのこころ", abilityTiming: "own_turn_once", moveName: "ねっぷう", movePower: 2, effect: "HP:8 / バランス型\n\n特性：せいぎのこころ\n\nわざ：ねっぷう（2）" },
-      { id: "poke_slowbro", name: "ヤドラン", hp: 10, roleType: "ディフェンス型", abilityName: "どんかん", abilityTiming: "passive", moveName: "みらいよち", movePower: 2, effect: "HP:10 / ディフェンス型\n\n特性：どんかん\n\nわざ：みらいよち（2）" }
+      { id: "poke_muk", name: "ベトベトン", hp: 10, roleType: "ぼうがい型", abilityName: "どくしゅ", abilityTiming: "opponent_turn", moveName: "どくどく", movePower: 2,
+        effect: "HP:10 / ぼうがい型\n\n特性：どくしゅ（相手の番でも使える）\nバトルエリアの好きなポケモンが特殊状態になるとき、その特殊状態を「どく」に変更することができる。ポケモンが「どく」によってHPを失うとき、そのダメージ量を2にすることができる。\n\nわざ：どくどく（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。☔・⚡なら、ダメージを受けたポケモンは「どく」になる。" },
+      { id: "poke_electabuzz", name: "エレブー", hp: 8, roleType: "バランス型", abilityName: "やるき", abilityTiming: "passive", moveName: "エレキネット", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：やるき（バトルエリアにいる限り続く）\nこのポケモンは「ねむり」にならない。\n自分のドローステップで、山札から引く代わりに、山札を上から3枚確認することができる。そのうち2枚を選んで手札に加え、残った1枚を山札のいちばん上に戻す。\n\nわざ：エレキネット（2）\nこのわざは、最大2匹のポケモンを対象に選べる。このわざでダメージを与えたとき、おてんきチェックをする。⚡なら、ダメージを受けたポケモンは「まひ」になる。" },
+      { id: "poke_marowak", name: "ガラガラ", hp: 8, roleType: "ディフェンス型", abilityName: "カブトアーマー", abilityTiming: "opponent_turn", moveName: "ホネブーメラン", movePower: 2,
+        effect: "HP:8 / ディフェンス型\n\n特性：カブトアーマー（相手の番でも使える）\nこのポケモンがダメージを受けたあと、手札を1枚トラッシュし、このポケモンにディフェンダーを1つ置くことができる。\n\nわざ：ホネブーメラン（2）\n手札を1枚トラッシュすることで、敵ポケモンにもう1回だけ攻撃することができる（相手がこの攻撃をよける場合、1回の攻撃につき1枚の「よけて！」が必要）。" },
+      { id: "poke_kangaskhan", name: "ガルーラ", hp: 10, roleType: "アタック型", abilityName: "はやおき", abilityTiming: "passive", moveName: "きしかいせい", movePower: 3,
+        effect: "HP:10 / アタック型\n\n特性：はやおき（バトルエリアにいる限り続く）\nこのポケモンとトレーナーは、「プリンのライブ」と「バリヤードのトリック」の対象にならない。\n\nわざ：きしかいせい（3）\nこのわざの対象のポケモンのHPがこのポケモンより高い場合、与えるダメージは1増える。" },
+      { id: "poke_gengar", name: "ゲンガー", hp: 8, roleType: "アタック型", abilityName: "のろわれボディ", abilityTiming: "opponent_turn", moveName: "たたりめ", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：のろわれボディ（相手の番でも使える）\nこのポケモンがダメージを受けたとき、そのダメージを与えたポケモンのトレーナーの手札をウラのまま1枚選んで、自分の手札に加えることができる。\n\nわざ：たたりめ（3）\nこのわざの対象のポケモンが特殊状態なら、このわざのダメージは1増える。" },
+      { id: "poke_golduck", name: "ゴルダック", hp: 8, roleType: "ぼうがい型", abilityName: "すいすい", abilityTiming: "own_turn_once", moveName: "みずのはどう", movePower: 2,
+        effect: "HP:8 / ぼうがい型\n\n特性：すいすい（自分の番に1回使える）\n自分の番、このポケモンのわざを使う時に、おてんきチェックをすることができる。おてんきが☔・⚡なら、「くらえ！」を手札から出さずにわざを使える。\n\nわざ：みずのはどう（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。☔・⚡なら、ダメージを受けたポケモンは「こんらん」になる。\n\nわざ：かなしばり\nトレーナー1人を選ぶ。そのトレーナーの次の番が来るまで、そのトレーナーの手札をウラのまま最大2枚選んで、ゲームから取り除く。" },
+      { id: "poke_gyarados", name: "ギャラドス", hp: 8, roleType: "アタック型", abilityName: "じしんかじょう", abilityTiming: "opponent_turn", moveName: "はかいこうせん", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：じしんかじょう（相手の番でも使える）\n自分は、「くらえ！」の対象を選んだあと、山札から1枚引く。\n\nわざ：はかいこうせん（3）\nこのわざを使うとき、自分は手札を1枚トラッシュし、このわざのダメージを1増やすことができる。" },
+      { id: "poke_venusaur", name: "フシギバナ", hp: 10, roleType: "ディフェンス型", abilityName: "ようりょくそ", abilityTiming: "own_turn_once", moveName: "ギガドレイン", movePower: 2,
+        effect: "HP:10 / ディフェンス型\n\n特性：ようりょくそ（自分の番に1回使える）\n自分の番、このポケモンのわざを使う時に、おてんきチェックをすることができる。おてんきが☀・☀☁なら、「くらえ！」を手札から出さずにわざを使える。\n\nわざ：ギガドレイン（2）\nこのわざでダメージを与えたとき、このポケモンのHPを1回復し、山札から1枚引く。" },
+      { id: "poke_snorlax", name: "カビゴン", hp: 12, roleType: "ディフェンス型", abilityName: "くいしんぼう", abilityTiming: "passive", moveName: "のしかかり", movePower: 2,
+        effect: "HP:12 / ディフェンス型\n\n特性：くいしんぼう（バトルエリアにいる限り続く）\nこのポケモンが持っているもちものの効果は、「カビゴンのHPが満タンでない場合、自分の番の終了時にHPを1回復する」になる。\n\nわざ：のしかかり（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。☀・☀☁なら、ダメージを受けたポケモンは「まひ」になる。" },
+      { id: "poke_machamp", name: "カイリキー", hp: 10, roleType: "アタック型", abilityName: "こんじょう", abilityTiming: "passive", moveName: "ばくれつパンチ", movePower: 3,
+        effect: "HP:10 / アタック型\n\n特性：こんじょう（バトルエリアにいる限り続く）\nこのポケモンは、「やけど」になっても、わざで与えるダメージは減らない。\n特殊状態のこのポケモンが与えるダメージは、1増える。\n\nわざ：ばくれつパンチ（3）\nこのわざでダメージを与えたとき、ダメージを受けたポケモンは「こんらん」になる。" },
+      { id: "poke_dragonite", name: "カイリュー", hp: 8, roleType: "バランス型", abilityName: "マルチスケイル", abilityTiming: "passive", moveName: "りゅうせいぐん", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：マルチスケイル（バトルエリアにいる限り続く）\nHPが満タンのこのポケモンがダメージを受けたとき、そのダメージを1にする。\n\nわざ：りゅうせいぐん（2）\nこのわざは、自分の左右のバトルエリアにいるポケモン最大2匹しか対象に選べない（このポケモンが「せんせいのツメ」を持っている場合、好きなポケモンを選べる）。\nこのわざを使うとき、このポケモンにのっている「プラスパワー」は無効になる（玄人ルールの場合、「スピーダー」も無効になる）。\n相手トレーナーがこのわざに対して「よけて！」を使っても、このわざは、よけられない。" },
+      { id: "poke_blastoise", name: "カメックス", hp: 8, roleType: "バランス型", abilityName: "あめうけざら", abilityTiming: "own_turn_once", moveName: "なみのり", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：あめうけざら（自分の番に1回使える）\n自分の番の終了時に、おてんきチェックをすることができる。おてんきが☔・⚡だったら、このポケモンのHPを1回復し、特殊状態を回復する。\n\nわざ：なみのり（2）\nこのわざは、バトルエリアにいる最大2匹のポケモンを対象に選べる。\nこのわざを使用するとき、このポケモンは、相手のポケモンが持っているもちものの効果を受けない。" },
+      { id: "poke_ninetales", name: "キュウコン", hp: 8, roleType: "ぼうがい型", abilityName: "ひでり", abilityTiming: "opponent_turn", moveName: "かえんほうしゃ", movePower: 2,
+        effect: "HP:8 / ぼうがい型\n\n特性：ひでり（相手の番でも使える）\nおてんきチェックが発生したとき、自分の手札の☀・☀☁のカードを1枚トラッシュすることができる。そのおてんきチェックの結果をトラッシュしたカードのおてんきに入れ替えて、おてんきチェックでめくられたカードを自分の手札に加える。\n\nわざ：かえんほうしゃ（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。☀なら、ダメージを受けたポケモンは「やけど」になる。\n\nわざ：おにび\nおてんきチェックをして、☔以外なら、このわざの対象のポケモンは「やけど」になる。" },
+      { id: "poke_weezing", name: "マタドガス", hp: 8, roleType: "バランス型", abilityName: "かがくへんかガス", abilityTiming: "opponent_turn", moveName: "ヘドロウェーブ", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：かがくへんかガス（相手の番でも使える）\n自分も含む、トレーナーの番が始まるとき、カードを1枚トラッシュして、好きなトレーナーを1人選ぶことができる。その番、選んだトレーナーのポケモンの特性は使えなくなる。\n\nわざ：ヘドロウェーブ（2）\nこのわざは、最大2匹のポケモンを対象に選べる。このわざでダメージを与えたとき、おてんきチェックをする。☔なら、ダメージを受けたポケモンは「どく」になる。" },
+      { id: "poke_exeggutor", name: "ナッシー", hp: 8, roleType: "アタック型", abilityName: "しゅうかく", abilityTiming: "own_turn_once", moveName: "サイコキネシス", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：しゅうかく（自分の番に1回使える）\n自分の番の終了時に、山札から1枚引くことができる。\n\nわざ：サイコキネシス（3）\nこのわざでダメージを与えたとき、おてんきチェックをする。☀なら、ダメージを受けたポケモンは「こんらん」になる。" },
+      { id: "poke_nidoking", name: "ニドキング", hp: 8, roleType: "アタック型", abilityName: "どくのトゲ", abilityTiming: "passive", moveName: "メガホーン", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：どくのトゲ（相手の番でも使える）\nこのポケモンがダメージを受けたとき、おてんきチェックをすることができる。おてんきが☀以外なら、ダメージを受けたポケモンは「どく」になる。\n\nわざ：メガホーン（3）\nこのポケモンのHPが満タンの場合、このわざが与えるダメージは1増える。" },
+      { id: "poke_primeape", name: "オコリザル", hp: 8, roleType: "バランス型", abilityName: "まけんき", abilityTiming: "opponent_turn", moveName: "インファイト", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：まけんき（相手の番でも使える）\nこのポケモンが持っているもちものがトラッシュされたとき、自分は山札から2枚引くことができる（この特性を使った番の終わりに、手札が5枚以上あってもトラッシュしなくてよい）。\n\nわざ：インファイト（2）\nこのわざは、最大2匹のポケモンを対象に選べる。選んだポケモンの「プラスパワー」「ディフェンダー」のいずれか1つを選んで取り除く（玄人ルールの場合、「スピーダー」も選べる）。\nそのあと、ダメージを与える（強化マーカーを取り除く効果をよけることはできない）。" },
+      { id: "poke_cloyster", name: "パルシェン", hp: 8, roleType: "アタック型", abilityName: "スキルリンク", abilityTiming: "passive", moveName: "つららばり", movePower: 2,
+        effect: "HP:8 / アタック型\n\n特性：スキルリンク（バトルエリアにいる限り続く）\n自分の番、自分は「くらえ！」と、このポケモンのわざを何度でも使うことができる。\n\nわざ：つららばり（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。☔・⚡なら、そのおてんきチェックしたカードを手札に加える。" },
+      { id: "poke_persian", name: "ペルシアン", hp: 8, roleType: "サポート型", abilityName: "じゅうなん", abilityTiming: "passive", moveName: "ネコにこばん", movePower: 2,
+        effect: "HP:8 / サポート型\n\n特性：じゅうなん（バトルエリアにいる限り続く）\nこのポケモンは「まひ」にならない。\n自分は、このポケモンのわざを自分の番に1回ずつ使うことができる。\n\nわざ：ネコにこばん（2）\nこのわざでダメージを与えたとき、自分は山札から2枚引き、自分を含む好きなトレーナーに渡すことができる（1枚ずつ別々のトレーナーに渡しても、2枚を同じトレーナーに渡してもよい）。\n\nわざ：ねこだまし（1）\nこのわざでダメージを受けたポケモンは、「ひるみ」になる。" },
+      { id: "poke_pidgeot", name: "ピジョット", hp: 8, roleType: "アタック型", abilityName: "するどいめ", abilityTiming: "passive", moveName: "エアスラッシュ", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：するどいめ（バトルエリアにいる限り続く）\nこのポケモンのわざは、よけられない。\nこのポケモンのわざに対して相手トレーナーが「よけて！」を使ったとき、与えるダメージは1減る。\n\nわざ：エアスラッシュ（3）\nこのわざでダメージを与えたとき、おてんきチェックをする。⚡なら、ダメージを受けたポケモンは「ひるみ」になる。" },
+      { id: "poke_porygon", name: "ポリゴン", hp: 8, roleType: "ぼうがい型", abilityName: "ダウンロード", abilityTiming: "own_turn_once", moveName: "トライアタック", movePower: 2,
+        effect: "HP:8 / ぼうがい型\n\n特性：ダウンロード（自分の番に1回使える）\n自分のドローステップで山札から引く代わりに、好きなトレーナーを2人まで選ぶことができる。選んだトレーナーの手札を、1枚ずつ引く。\n\nわざ：トライアタック（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。\n☀なら、ダメージを受けたポケモンは「やけど」になる。\n⚡なら、ダメージを受けたポケモンは「まひ」になる。\n\nわざ：ロックオン\nこのわざの対象に選ばれたトレーナーは、この番、「よけて！」を使えない。" },
+      { id: "poke_aerodactyl", name: "プテラ", hp: 8, roleType: "アタック型", abilityName: "プレッシャー", abilityTiming: "opponent_turn", moveName: "はかいこうせん", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：プレッシャー（相手の番でも使える）\nこのポケモンが「くらえ！」の対象に選ばれたとき、手札を1枚トラッシュすることができる。「くらえ！」を使ったトレーナーは、手札1枚をトラッシュしなければ、そのわざは無効になる。\n\nわざ：はかいこうせん（3）\nこのわざを使うとき、自分は手札を1枚トラッシュし、このわざのダメージを1増やすことができる。" },
+      { id: "poke_chansey", name: "ラッキー", hp: 10, roleType: "サポート型", abilityName: "いやしのこころ", abilityTiming: "opponent_turn", moveName: "すてみタックル", movePower: 2,
+        effect: "HP:10 / サポート型\n\n特性：いやしのこころ（相手の番でも使える）\nバトルエリアのポケモンがひんしになったときに使える。自分の手札の☀・☀☁のカード1枚を「キズぐすり」として使うことができる。\n\nわざ：すてみタックル（2）\nこのわざでダメージを与えるとき、そのダメージを1増やすことができる。その後、このポケモンのHPを1減らす。\n\nわざ：いのちのしずく\nバトルエリアにいる好きなポケモンを、好きな数だけ選ぶ。選んだポケモンのHPを、1回復する。" },
+      { id="poke_raichu", name: "ライチュウ", hp: 8, roleType: "アタック型", abilityName: "せいでんき", abilityTiming: "opponent_turn", moveName: "かみなり", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：せいでんき（相手の番でも使える）\nこのポケモンがダメージを受けたとき、おてんきチェックをすることができる。おてんきが☀以外なら、ダメージを受けたポケモンは「まひ」になる。\n\nわざ：かみなり（3）\nこのわざでダメージを与えたとき、おてんきチェックをする。⚡なら、ダメージを受けたポケモンは「まひ」になる。" },
+      { id: "poke_magneton", name: "レアコイル", hp: 8, roleType: "ぼうがい型", abilityName: "アナライズ", abilityTiming: "own_turn_once", moveName: "10まんボルト", movePower: 2,
+        effect: "HP:8 / ぼうがい型\n\n特性：アナライズ（自分の番に1回使える）\n自分のプレイステップ中に一度だけ、このポケモンの残りのHPと同じ枚数まで手札をトラッシュできる。トラッシュした枚数だけ、山札から引く。\n\nわざ：10まんボルト（2）\nこのわざでダメージを与えたとき、おてんきチェックをする。⚡なら、ダメージを受けたポケモンは「まひ」になる。\n\nわざ：でんじは\nこのわざの対象となるポケモンを選び、おてんきチェックをする。☀以外なら、そのポケモンは「まひ」になる。" },
+      { id: "poke_charizard", name: "リザードン", hp: 8, roleType: "アタック型", abilityName: "もうか", abilityTiming: "passive", moveName: "だいもんじ", movePower: 3,
+        effect: "HP:8 / アタック型\n\n特性：もうか（バトルエリアにいる限り続く）\nこのポケモンのHPが半分以下のとき、このポケモンのわざの与えるダメージは2増える。\n\nわざ：だいもんじ（3）\nこのわざでダメージを与えたとき、おてんきチェックをする。☀なら、ダメージを受けたポケモンは「やけど」になる。" },
+      { id: "poke_rhydon", name: "サイドン", hp: 10, roleType: "アタック型", abilityName: "すてみ", abilityTiming: "own_turn_once", moveName: "ストーンエッジ", movePower: 3,
+        effect: "HP:10 / アタック型\n\n特性：すてみ（自分の番に1回使える）\n自分のプレイステップ中にこのポケモンのHPを減らし、減らしたHPと同じ枚数を山札から引くことができる（HPを減らした結果、このポケモンがひんしになった場合、山札から引けない）。\n\nわざ：ストーンエッジ（3）\nこのわざで相手のポケモンをひんしにしたとき、そのポケモンのトレーナー以外は「キズぐすり」を使えない。" },
+      { id: "poke_sandslash", name: "サンドパン", hp: 8, roleType: "ぼうがい型", abilityName: "すながくれ", abilityTiming: "opponent_turn", moveName: "どろぼう", movePower: 2,
+        effect: "HP:8 / ぼうがい型\n\n特性：すながくれ（相手の番でも使える）\nこのポケモンにもちものがないなら、自分が「よけて！」を使う前に、おてんきチェックをすることができる。おてんきが☀・☀☁なら、「よけて！」を手札から出さずに「よけて！」を使ったことになる。\n\nわざ：どろぼう（2）\nこのわざでダメージを与えたとき、相手トレーナーの手札をウラのまま1枚選んで、自分の手札に加える。" },
+      { id: "poke_starmie", name: "スターミー", hp: 8, roleType: "バランス型", abilityName: "はっこう", abilityTiming: "own_turn_once", moveName: "サイケこうせん", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：はっこう（自分の番に1回使える）\n自分のドローステップで山札から引くとき、もう1枚引くことができる。\n\nわざ：サイケこうせん（2）\nこのわざは、最大2匹のポケモンを対象に選べる。このわざでダメージを与えたとき、おてんきチェックをする。☀なら、ダメージを受けたポケモンは「こんらん」になる。" },
+      { id: "poke_arcanine", name: "ウインディ", hp: 8, roleType: "バランス型", abilityName: "せいぎのこころ", abilityTiming: "own_turn_once", moveName: "ねっぷう", movePower: 2,
+        effect: "HP:8 / バランス型\n\n特性：せいぎのこころ（自分の番に1回使える）\n自分のプレイステップ中に、自分の手札を、好きなように他のトレーナーに渡すことができる。渡したことで自分の手札がなくなった場合、自分は手札から「くらえ！」をトラッシュせずに「くらえ！」を使う。\n\nわざ：ねっぷう（2）\nこのわざは、最大2匹のポケモンを対象に選べる。このわざでダメージを与えたとき、おてんきチェックをする。☀なら、ダメージを受けたポケモンは「やけど」になる。" },
+      { id: "poke_slowbro", name: "ヤドラン", hp: 10, roleType: "ディフェンス型", abilityName: "どんかん", abilityTiming: "passive", moveName: "みらいよち", movePower: 2,
+        effect: "HP:10 / ディフェンス型\n\n特性：どんかん（バトルエリアにいる限り続く）\nこのポケモンが自分の番以外でダメージを受けたとき、そのダメージを与えたトレーナーの番では、このポケモンはこれ以上のダメージを受けない。\n\nわざ：みらいよち（2）\nこのわざの対象を選んだあと、山札を上から3枚確認して、好きな順番で山札の上に戻す。" }
     ];
+
+    const POKEMON_EFFECT_BY_NAME = Object.fromEntries(POKEMON_POOL.map((p) => [p.name, p.effect]));
+    function getPokemonEffectText(poke) {
+      if (!poke) return "未選択";
+      return POKEMON_EFFECT_BY_NAME[poke.name] || poke.effect || "未選択";
+    }
 
     const TOOL_NAMES = ["きんのたま", "ディフェンダー", "キズぐすり", "キズぐすり・なんでもなおし", "プラスパワー", "げんきのかけら"];
     const HELD_NAMES = [
@@ -725,7 +762,8 @@
     function assignPokemonToSeat(seatIndex, chosen) {
       const player = state.seats[seatIndex];
       const bonus = player.role?.hpBonus || 0;
-      player.pokemon = { ...chosen };
+      const fullEffect = getPokemonEffectText(chosen);
+      player.pokemon = { ...chosen, effect: fullEffect };
       player.maxHp = chosen.hp + bonus;
       player.hp = player.maxHp;
       appendLog(`席${seatIndex}${player.isCpu ? "(CPU)" : ""}が「${chosen.name}」を選択（HP ${player.maxHp}）`);
@@ -755,37 +793,44 @@
       for (let i = 0; i < SEAT_COUNT; i += 1) {
         const player = state.seats[i];
         if (!player) continue;
-        player.hand = player.hand || [];
+        player.hand = [];
         const before = player.hand.length;
-        drawCards(state, i, Math.max(0, count - before));
+        drawCards(state, i, count);
         const gained = player.hand.length - before;
-        if (gained < Math.max(0, count - before)) {
-          fallbackDraw(i, count - player.hand.length);
+        if (gained < count) {
+          fallbackDraw(i, count - gained);
         }
       }
       appendLog(`初期手札を各${count}枚ドロー`);
     }
 
-    // 各ターン開始時：2枚ドロー（はっこうは+1枚）
-    function ensureTurnStartDraw(seatIndex, beforeHandCount, turnInfo) {
+    // 各ターン開始時：2枚ドロー（はっこうは+1枚、同一ターン二重ドロー防止）
+    function performTurnStartDraw(seatIndex, turnInfo) {
       const player = state.seats[seatIndex];
       if (!player || player.knockedOut) return 0;
+      const turnKey = `${state.turnNumber}:${seatIndex}`;
+      state.turnDrawDone = state.turnDrawDone || {};
       const ability = player.pokemon?.abilityName;
       const targetGain = TURN_DRAW_COUNT + (ability === "はっこう" ? 1 : 0);
-      const alreadyDrawn = typeof turnInfo?.drawnCount === "number" ? turnInfo.drawnCount : 0;
-      const currentGain = Math.max(0, player.hand.length - beforeHandCount);
-      const effectiveGain = Math.max(currentGain, alreadyDrawn);
-      const shortage = Math.max(0, targetGain - effectiveGain);
 
-      if (shortage > 0) {
-        const beforeShortage = player.hand.length;
-        drawCards(state, seatIndex, shortage);
-        const actualAdded = Math.max(0, player.hand.length - beforeShortage);
-        if (actualAdded < shortage) {
-          fallbackDraw(seatIndex, shortage - actualAdded);
+      if (state.turnDrawDone[turnKey]) {
+        return 0;
+      }
+
+      const beforeHand = player.hand.length;
+      const alreadyByRules = typeof turnInfo?.drawnCount === "number" ? turnInfo.drawnCount : 0;
+      const needed = Math.max(0, targetGain - alreadyByRules);
+
+      if (needed > 0) {
+        const beforeExtra = player.hand.length;
+        drawCards(state, seatIndex, needed);
+        const added = Math.max(0, player.hand.length - beforeExtra);
+        if (added < needed) {
+          fallbackDraw(seatIndex, needed - added);
         }
       }
-      return Math.max(0, player.hand.length - beforeHandCount);
+      state.turnDrawDone[turnKey] = true;
+      return Math.max(0, player.hand.length - beforeHand);
     }
 
     function advanceStarterSelection() {
@@ -806,10 +851,11 @@
         starterPanel.style.display = "block";
         starterChoices.innerHTML = "";
         for (const candidate of pair) {
+          const eff = getPokemonEffectText(candidate);
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "starter-btn";
-          btn.innerHTML = `<strong>${candidate.name}</strong>（HP ${candidate.hp} / ${candidate.moveName} ${candidate.movePower}）<div class="card-effect">${candidate.effect}</div>`;
+          btn.innerHTML = `<strong>${candidate.name}</strong>（HP ${candidate.hp} / ${candidate.moveName} ${candidate.movePower}）<div class="card-effect">${eff}</div>`;
           btn.addEventListener("click", () => {
             assignPokemonToSeat(seatIndex, candidate);
             starterQueue.shift();
@@ -824,6 +870,8 @@
       starterPanel.style.display = "none";
       dealInitialHands(INITIAL_HAND_COUNT);
       state.phase = "main";
+      state.turnNumber = 1;
+      state.turnDrawDone = {};
       const leaderSeat = Math.max(0, state.seats.findIndex((s) => s.role?.id === "leader"));
       state.activeSeat = leaderSeat;
       appendLog(`ジムリーダー（席${leaderSeat}）からゲーム開始`);
@@ -837,9 +885,15 @@
         openDiscardPicker(seatIndex);
         return;
       }
-      const indices = chooseCpuDiscards(state, seatIndex, 4);
+      const indices = [...(chooseCpuDiscards(state, seatIndex, 4) || [])]
+        .filter((i) => typeof i === "number" && i >= 0 && i < player.hand.length)
+        .sort((a, b) => b - a);
       for (const idx of indices) {
         const [removed] = player.hand.splice(idx, 1);
+        if (removed) state.discard.push(removed);
+      }
+      while (player.hand.length > 4) {
+        const removed = player.hand.pop();
         if (removed) state.discard.push(removed);
       }
       appendLog(`席${seatIndex}が手札上限（4枚）へ調整`);
@@ -1197,7 +1251,8 @@
         return true;
       }
       if (state.kuraeUsedThisTurn && !unlimitedKurae) {
-        return true;
+        appendLog(`席${attackerSeat}は今ターンすでに「くらえ！」を使用済み`);
+        return false;
       }
       const requireParalysisSafe = Boolean(attacker.statuses?.paralysis);
       let kuraeIdx = findKuraeIndex(attacker, requireParalysisSafe);
@@ -1293,9 +1348,9 @@
           state.activeSeat = nextSeatCounterClockwise(seatIndex);
           continue;
         }
-        const beforeHand = player.hand.length;
+        state.kuraeUsedThisTurn = false;
         const turnInfo = startTurn(state, seatIndex);
-        const drew = ensureTurnStartDraw(seatIndex, beforeHand, turnInfo);
+        const drew = performTurnStartDraw(seatIndex, turnInfo);
         const st = player.statuses || {};
         const blockedByStatus = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
         if (st.sleep) st.sleep = false;
@@ -1333,6 +1388,7 @@
       abilityUsedThisTurn = false;
       abilityKuraeWaived = false;
       firstClawUsedThisTurn = false;
+      state.kuraeUsedThisTurn = false;
       pendingTargetAction = null;
       targetPickerPanel.style.display = "none";
       for (const s of state.seats) {
@@ -1352,9 +1408,8 @@
         syncAndRender();
         return;
       }
-      const beforeHand = player.hand.length;
       const turnInfo = startTurn(state, seatIndex);
-      const drew = ensureTurnStartDraw(seatIndex, beforeHand, turnInfo);
+      const drew = performTurnStartDraw(seatIndex, turnInfo);
       const st = player.statuses || {};
       let blockedByStatus = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
       if (st.sleep) { st.sleep = false; appendLog(`席${seatIndex}は「ねむり」のため行動不能（回復）`); }
@@ -1383,6 +1438,7 @@
         state = createInitialGameState(master, roles, normalizedDeck);
         state.revealAllRoles = false;
         state.winner = null;
+        state.turnDrawDone = {};
         pendingKoRevive = null;
         pendingKoHeal = null;
         for (const s of state.seats) {
@@ -1465,6 +1521,7 @@
         div.className = `seat ${s.seat === view.activeSeat ? "active" : ""} ${s.knockedOut ? "ko" : ""} ${isTarget ? "selected-target" : ""}`;
         const st = Object.entries(s.statuses || {}).filter(([, v]) => v).map(([k]) => k).join(",") || "なし";
         const poke = s.pokemon || { name: "未選択", moveName: "-", movePower: 0, effect: "" };
+        const pokeEffect = getPokemonEffectText(poke);
         const heldHtml = s.heldItem
           ? `<div class="held-box"><div><strong>もちもの: ${s.heldItem.name}</strong></div><div class="card-effect">${getCardEffectText(s.heldItem)}</div></div>`
           : `<div class="held-box">もちもの: なし</div>`;
@@ -1473,7 +1530,7 @@
           <div class="card-effect">勝利条件: ${roleGoal}</div>
           <div>HP: ${s.hp}/${s.maxHp} | 手札: ${s.handCount}</div>
           <div>マーカー: +P=${s.markers.plusPower}, D=${s.markers.defender} | 状態: ${st}</div>
-          <div class="poke-box"><div><strong>${poke.name}</strong>（${poke.moveName} / ${poke.movePower}）</div><div class="card-effect">${poke.effect || "未選択"}</div></div>
+          <div class="poke-box"><div><strong>${poke.name}</strong>（${poke.moveName} / ${poke.movePower}）</div><div class="card-effect">${pokeEffect}</div></div>
           ${heldHtml}
         `;
         if (!s.knockedOut && s.seat !== viewerSeat && view.phase === "main") {
