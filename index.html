@@ -71,6 +71,7 @@
       <div class="row">
         <button id="backToLobby" type="button">ロビーへ戻る</button>
         <button id="useMoveBtn" type="button">わざを使う</button>
+        <button id="useSubMoveBtn" type="button" style="display:none;">サブわざを使う</button>
         <button id="endTurnBtn" type="button">番を終了（次へ）</button>
         <label>攻撃対象: <select id="targetSelect"></select></label>
         <span id="statusSummary"></span>
@@ -288,6 +289,13 @@
       "ダウンロード", "アナライズ", "すてみ", "はっこう", "せいぎのこころ"
     ]);
 
+    const SUB_MOVES = {
+      キュウコン: { name: "おにび", weathers: ["sunny", "sunny_cloudy"], label: "☀/☀☁消費" },
+      ゴルダック: { name: "かなしばり", weathers: ["rain", "thunderstorm"], label: "☔/⚡消費" },
+      レアコイル: { name: "でんじは", weathers: ["rain", "thunderstorm"], label: "☔/⚡消費" },
+      ポリゴン: { name: "ロックオン", weathers: ["sunny", "sunny_cloudy"], label: "☀/☀☁消費" }
+    };
+
     let master = FALLBACK_MASTER;
     let state = null;
     let viewerSeat = 0;
@@ -312,6 +320,7 @@
     const interruptPanel = document.getElementById("interruptPanel");
     const interruptDesc = document.getElementById("interruptDesc");
     const viewerSeatLabel = document.getElementById("viewerSeatLabel");
+    const useSubMoveBtn = document.getElementById("useSubMoveBtn");
 
     for (let i = 0; i < SEAT_COUNT; i += 1) {
       const opt1 = document.createElement("option");
@@ -352,6 +361,11 @@
       return CARD_EFFECTS[card.name] || card.effect || CARD_EFFECTS[card.category] || "";
     }
 
+    function findWeatherCostCardIndex(player, weathers) {
+      if (!player?.hand) return -1;
+      return player.hand.findIndex((c) => weathers.includes(c.weather));
+    }
+
     function canPlayCardNow(card, view, selfSeat) {
       if (!view || !selfSeat || view.winner) return false;
       if (view.phase !== "main") return false;
@@ -375,6 +389,16 @@
         return false;
       }
       return true;
+    }
+
+    function canUseSubMoveNow(seatView, view) {
+      if (!view || !seatView || view.winner || view.phase !== "main") return false;
+      if (seatView.seat !== viewerSeat || view.activeSeat !== viewerSeat) return false;
+      if (seatView.knockedOut || seatView.isCpu || currentTurnSkipAttack) return false;
+      const spec = SUB_MOVES[seatView.pokemon?.name];
+      if (!spec) return false;
+      const self = state?.seats?.[viewerSeat];
+      return self ? findWeatherCostCardIndex(self, spec.weathers) !== -1 : false;
     }
 
     async function loadMaster() {
@@ -819,6 +843,49 @@
       syncAndRender();
     }
 
+    function useSubMoveOnTarget(attackerSeat, targetSeat) {
+      if (!state || state.winner || state.phase !== "main" || state.activeSeat !== attackerSeat) return;
+      const attacker = state.seats[attackerSeat];
+      const defender = state.seats[targetSeat];
+      if (!attacker || !defender || attacker.knockedOut || attackerSeat === targetSeat || currentTurnSkipAttack) return;
+
+      const spec = SUB_MOVES[attacker.pokemon?.name];
+      if (!spec) return;
+      const cardIdx = findWeatherCostCardIndex(attacker, spec.weathers);
+      if (cardIdx === -1) return;
+
+      const [used] = attacker.hand.splice(cardIdx, 1);
+      state.discard.push(used);
+
+      if (spec.name === "おにび") {
+        const w = weatherCheck();
+        if (w !== "rain" && defender.pokemon?.abilityName !== "おんみつマント") {
+          defender.statuses.burn = true;
+          state.log.push(`おにび（${formatWeather(used.weather)}消費）：席${targetSeat}が「やけど」`);
+        }
+      } else if (spec.name === "かなしばり") {
+        if (defender.hand.length > 0) {
+          const removed = defender.hand.splice(0, Math.min(2, defender.hand.length));
+          state.removedFromGame = state.removedFromGame || [];
+          state.removedFromGame.push(...removed);
+        }
+        state.log.push(`かなしばり（${formatWeather(used.weather)}消費）：席${targetSeat}の手札を最大2枚除外`);
+      } else if (spec.name === "でんじは") {
+        const w = weatherCheck();
+        if (w !== "sunny" && defender.pokemon?.abilityName !== "おんみつマント" && defender.pokemon?.abilityName !== "じゅうなん") {
+          defender.statuses.paralysis = true;
+          state.log.push(`でんじは（${formatWeather(used.weather)}消費）：席${targetSeat}が「まひ」`);
+        }
+      } else if (spec.name === "ロックオン") {
+        defender.flags = defender.flags || {};
+        defender.flags.lockOnNoYokete = true;
+        state.log.push(`ロックオン（${formatWeather(used.weather)}消費）：席${targetSeat}はこの番「よけて！」不可`);
+      }
+
+      state.winner = evaluateWinner(state);
+      syncAndRender();
+    }
+
     function useMoveOnTarget(attackerSeat, targetSeat) {
       if (!state || state.winner || state.phase !== "main") return;
       const attacker = state.seats[attackerSeat];
@@ -853,7 +920,10 @@
       state.kuraeUsedThisTurn = true;
       abilityKuraeWaived = false;
 
-      const canEvade = attacker.pokemon?.abilityName !== "するどいめ" && attacker.pokemon?.moveName !== "りゅうせいぐん";
+      const canEvade =
+        attacker.pokemon?.abilityName !== "するどいめ" &&
+        attacker.pokemon?.moveName !== "りゅうせいぐん" &&
+        !defender.flags?.lockOnNoYokete;
       const yoketeIdx = canEvade ? defender.hand.findIndex((c) => c.category === "yokete") : -1;
       if (yoketeIdx !== -1) {
         if (defender.isCpu) {
@@ -904,6 +974,9 @@
       if (!state || state.winner || state.phase !== "main") return;
       abilityUsedThisTurn = false;
       abilityKuraeWaived = false;
+      for (const s of state.seats) {
+        if (s?.flags) s.flags.lockOnNoYokete = false;
+      }
       const player = state.seats[seatIndex];
       if (!player || player.knockedOut) {
         state.activeSeat = nextSeatCounterClockwise(seatIndex);
@@ -1018,6 +1091,14 @@
 
       handView.innerHTML = "";
       const self = view.seats[viewerSeat] || state.seats[viewerSeat];
+      const subSpec = SUB_MOVES[self?.pokemon?.name];
+      if (subSpec && canUseSubMoveNow(self, view)) {
+        useSubMoveBtn.style.display = "inline-block";
+        useSubMoveBtn.textContent = `${subSpec.name}を使う（${subSpec.label}）`;
+      } else {
+        useSubMoveBtn.style.display = "none";
+      }
+
       (self?.hand || []).forEach((card, idx) => {
         const cDiv = document.createElement("div");
         cDiv.className = "card";
@@ -1053,6 +1134,11 @@
       if (state.seats[state.activeSeat]?.isCpu) return;
       useMoveOnTarget(state.activeSeat, Number(targetSelect.value));
     });
+    useSubMoveBtn.addEventListener("click", () => {
+      if (!state || state.phase !== "main") return;
+      if (state.seats[state.activeSeat]?.isCpu) return;
+      useSubMoveOnTarget(state.activeSeat, Number(targetSelect.value));
+    });
     document.getElementById("endTurnBtn").addEventListener("click", () => {
       if (!state || state.winner || state.phase !== "main") return;
       const cur = state.activeSeat;
@@ -1083,6 +1169,8 @@
       if (!state) return;
       if (payload?.type === "attack" && state.activeSeat === seatIndex && state.phase === "main") {
         useMoveOnTarget(seatIndex, Number(payload.targetSeat));
+      } else if (payload?.type === "sub_move" && state.activeSeat === seatIndex && state.phase === "main") {
+        useSubMoveOnTarget(seatIndex, Number(payload.targetSeat));
       } else if (payload?.type === "use_ability" && state.activeSeat === seatIndex && state.phase === "main") {
         useActiveAbility(seatIndex);
       } else if (payload?.type === "yokete_decision" && state.phase === "interrupt" && state.pendingInterrupt?.targetSeat === seatIndex) {
