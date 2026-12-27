@@ -148,6 +148,7 @@
     import { HostP2PManager, ClientP2PManager, buildSeatView } from "./net/p2p.js";
 
     const INITIAL_HAND_COUNT = 4;
+    const TURN_DRAW_COUNT = 2;
 
     const WEATHER_MARKS = {
       sunny: "☀",
@@ -650,6 +651,25 @@
       state.activeSeat = leaderSeat;
       appendLog(`ジムリーダー（席${leaderSeat}）からゲーム開始`);
       beginSeatTurn(leaderSeat);
+    }
+
+    function ensureTurnStartDraw(seatIndex, turnInfo) {
+      const player = state.seats[seatIndex];
+      if (!player || player.knockedOut) return 0;
+      const before = player.hand.length;
+      const expectedDraw = typeof turnInfo?.drawCount === "number" && turnInfo.drawCount > 0
+        ? turnInfo.drawCount
+        : TURN_DRAW_COUNT;
+      if (state.turnNumber > 1 || seatIndex !== state.seats.findIndex((s) => s.role?.id === "leader")) {
+        drawCards(state, seatIndex, expectedDraw);
+      } else {
+        // 初手番でも startTurn がドローしていない場合のみ補完
+        const alreadyDrew = Boolean(turnInfo?.didDraw);
+        if (!alreadyDrew) {
+          drawCards(state, seatIndex, expectedDraw);
+        }
+      }
+      return Math.max(0, player.hand.length - before);
     }
 
     function enforceHandLimit(seatIndex, isCpu) {
@@ -1348,19 +1368,36 @@
         guard += 1;
         const seatIndex = state.activeSeat;
         const turnInfo = startTurn(state, seatIndex);
+        const drew = ensureTurnStartDraw(seatIndex, turnInfo);
         const player = state.seats[seatIndex];
         if (!player || player.knockedOut) {
           state.activeSeat = nextSeatCounterClockwise(seatIndex);
           continue;
         }
-        const plan = planCpuTurn(state, seatIndex, { skipAttack: turnInfo.skipAttack });
-        for (const act of plan.actions || []) {
-          if (act.type === "attach_marker" && act.marker === "plusPower") {
-            player.hand.splice(act.handIndex, 1);
-            player.markers.plusPower = 1;
-            appendLog(`席${seatIndex}(CPU)がプラスパワーを設置`);
-          } else if (act.type === "attack") {
-            useMoveOnTarget(seatIndex, act.targetSeat, { bypassPicker: true });
+        const st = player.statuses || {};
+        const blockedByStatus = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
+        if (st.sleep) st.sleep = false;
+        if (st.flinch) st.flinch = false;
+        appendLog(`席${seatIndex}(CPU)の番開始（+${drew}ドロー）`);
+
+        if (!blockedByStatus) {
+          const plan = planCpuTurn(state, seatIndex, { skipAttack: false });
+          const skipMoveChance = Math.random() < 0.35;
+          for (const act of plan.actions || []) {
+            if (act.type === "attach_marker" && act.marker === "plusPower" && player.markers.plusPower < 1) {
+              const pIdx = player.hand.findIndex((c) => c.name === "プラスパワー");
+              if (pIdx !== -1) {
+                player.hand.splice(pIdx, 1);
+                player.markers.plusPower = 1;
+                appendLog(`席${seatIndex}(CPU)がプラスパワーを設置`);
+              }
+            } else if (act.type === "attack") {
+              if (skipMoveChance) {
+                appendLog(`席${seatIndex}(CPU)はわざを見送り`);
+                break;
+              }
+              useMoveOnTarget(seatIndex, act.targetSeat, { bypassPicker: true });
+            }
           }
         }
         applyEndOfTurnEffects(seatIndex);
@@ -1393,8 +1430,9 @@
         return;
       }
       const turnInfo = startTurn(state, seatIndex);
+      const drew = ensureTurnStartDraw(seatIndex, turnInfo);
       const st = player.statuses || {};
-      const blockedByStatus = Boolean(turnInfo.skipAttack || st.sleep || st.flinch);
+      const blockedByStatus = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
       if (st.sleep) {
         st.sleep = false;
         appendLog(`席${seatIndex}は「ねむり」のため行動不能（回復）`);
@@ -1404,7 +1442,7 @@
         appendLog(`席${seatIndex}は「ひるみ」のため行動不能（回復）`);
       }
       currentTurnSkipAttack = blockedByStatus;
-      appendLog(`席${seatIndex}の番開始（引枚数:${turnInfo.drawCount} / わざ不可:${currentTurnSkipAttack}）`);
+      appendLog(`席${seatIndex}の番開始（+${drew}ドロー / わざ不可:${currentTurnSkipAttack}）`);
       syncAndRender();
     }
 
