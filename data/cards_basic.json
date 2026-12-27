@@ -16,14 +16,13 @@
       "カモネギのいたずら"
     ],
     "toolFourEach": [
-      "どうぐ_1",
-      "どうぐ_2",
-      "どうぐ_3",
-      "どうぐ_4",
-      "どうぐ_5"
+      "プラスパワー",
+      "ディフェンダー",
+      "キズぐすり",
+      "なんでもなおし",
+      "モンスターボール"
     ],
     "heldItemsTotal": 12,
-    "eventRemainingTotal": 8,
-    "pokemonTotal": 60
+    "eventRemainingTotal": 8
   }
 }
