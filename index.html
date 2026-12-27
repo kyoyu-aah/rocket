@@ -371,6 +371,33 @@
       state.log.push(msg);
     }
 
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildShuffledRoles(masterRoles) {
+      const dealt = dealRoles(masterRoles);
+      const rolesOnly = Array.isArray(dealt) && dealt.length === SEAT_COUNT
+        ? dealt.map((s) => s.role).filter(Boolean)
+        : [];
+      const fallbackRoles = (masterRoles || FALLBACK_MASTER.roles).flatMap((r) =>
+        Array.from({ length: r.count || 0 }, () => ({
+          id: r.id,
+          name: r.name,
+          public: Boolean(r.public),
+          hpBonus: Number(r.hpBonus || 0)
+        }))
+      );
+      const pool = rolesOnly.length === SEAT_COUNT ? rolesOnly : fallbackRoles;
+      const shuffled = shuffleArray(pool).slice(0, SEAT_COUNT);
+      return shuffled.map((role, seat) => ({ seat, role }));
+    }
+
     function hasDokushuInPlay() {
       return Boolean(state?.seats?.some((s) => !s.knockedOut && s.pokemon?.abilityName === "どくしゅ"));
     }
@@ -1386,14 +1413,9 @@
         const humanCount = Number(document.getElementById("humanCount").value);
         const { deck } = generateBasicDeck(master);
         const normalizedDeck = normalizeDeckNames(deck);
-        const dealt = dealRoles(master.roles);
+        const shuffledSeats = buildShuffledRoles(master.roles);
 
-        const leaderIdx = dealt.findIndex((s) => s.role?.id === "leader");
-        const ordered = leaderIdx >= 0
-          ? [...dealt.slice(leaderIdx), ...dealt.slice(0, leaderIdx)].map((s, idx) => ({ ...s, seat: idx }))
-          : dealt;
-
-        const roles = ordered.map((s, idx) => ({
+        const roles = shuffledSeats.map((s, idx) => ({
           ...s,
           isCpu: idx >= humanCount,
           pokemon: { id: "", name: "未選択", moveName: "-", movePower: 0, abilityName: "-", effect: "" }
@@ -1401,11 +1423,12 @@
 
         state = createInitialGameState(master, roles, normalizedDeck);
         state.phase = "starter_select";
-        appendLog(`6人戦開始（人間:${humanCount} / CPU:${SEAT_COUNT - humanCount}）`);
+        const leaderSeat = Math.max(0, state.seats.findIndex((s) => s.role?.id === "leader"));
+        appendLog(`6人戦開始（人間:${humanCount} / CPU:${SEAT_COUNT - humanCount} / 役割ランダム配布 / リーダー:席${leaderSeat}）`);
         viewerSeat = 0;
 
-        starterQueue = [0];
-        let cur = 0;
+        starterQueue = [leaderSeat];
+        let cur = leaderSeat;
         for (let i = 1; i < SEAT_COUNT; i += 1) {
           cur = nextSeatCounterClockwise(cur);
           starterQueue.push(cur);
