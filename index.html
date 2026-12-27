@@ -7,6 +7,7 @@
   <style>
     body { font-family: system-ui, sans-serif; margin: 16px; background: #f4f6f9; color: #1b1f23; }
     .panel { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .error-box { background: #fff5f5; border: 2px solid #cf222e; color: #82071e; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: none; white-space: pre-wrap; font-size: 12px; }
     .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 10px; }
     .seat { background: #fff; border: 1px solid #c8d1dc; border-radius: 10px; padding: 10px; }
     .seat.active { border-color: #0969da; box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.22); }
@@ -27,6 +28,7 @@
 </head>
 <body>
   <h1>お前、もしかしてロケット団？ Basic 6P</h1>
+  <div id="fatalError" class="error-box"></div>
 
   <!-- ゲーム開始前画面 -->
   <section id="lobbyScreen" class="panel">
@@ -99,6 +101,20 @@
     </div>
   </section>
 
+  <script>
+    const fatalBox = document.getElementById("fatalError");
+    function showFatalError(msg) {
+      fatalBox.style.display = "block";
+      fatalBox.textContent = `初期化/実行エラー:\n${msg}`;
+    }
+    window.addEventListener("error", (e) => {
+      showFatalError(`${e.message} (${e.filename}:${e.lineno})`);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      showFatalError(String(e.reason?.stack || e.reason || e));
+    });
+  </script>
+
   <script type="module">
     import { generateBasicDeck, dealRoles, WEATHERS } from "./engine/deck.js";
     import {
@@ -115,5 +131,741 @@
     import { HostP2PManager, ClientP2PManager, buildSeatView } from "./net/p2p.js";
 
     const INITIAL_HAND_COUNT = 4;
+    const FALLBACK_MASTER = {
+      ruleMode: "basic",
+      weatherTypes: ["sunny", "sunny_cloudy", "rain", "thunderstorm"],
+      roles: [
+        { id: "leader", name: "ジムリーダー", count: 1, public: true, hpBonus: 2 },
+        { id: "trainer", name: "ジムトレーナー", count: 1, public: false, hpBonus: 0 },
+        { id: "challenger", name: "挑戦者", count: 3, public: false, hpBonus: 0 },
+        { id: "rocket", name: "ロケット団員", count: 1, public: false, hpBonus: 0 }
+      ],
+      deckComposition: {
+        kurae: 28,
+        yokete: 28,
+        eventFourEach: ["ライバルからの挑戦", "バリヤードのトリック", "カモネギのいたずら"],
+        toolFourEach: ["プラスパワー", "ディフェンダー", "キズぐすり", "なんでもなおし", "モンスターボール"],
+        heldItemsTotal: 12,
+        eventRemainingTotal: 8
+      }
+    };
 
-    // 技名
+    const STARTER_POOL = [
+      {
+        id: "poke_016",
+        name: "フシギバナ",
+        hp: 10,
+        moveName: "ギガドレイン",
+        movePower: 2,
+        abilityName: "ようりょくそ",
+        effect: "特性 ようりょくそ（自分の番に1回）：自分の番、このポケモンのわざを使う時に、おてんきチェックをすることができる。おてんきが☀/☀☁なら、「くらえ！」を手札から出さずにわざを使える。／ギガドレイン(2)：このわざでダメージを与えたとき、このポケモンのHPを1回復し、山札から1枚引く。"
+      },
+      {
+        id: "poke_004",
+        name: "リザードン",
+        hp: 8,
+        moveName: "だいもんじ",
+        movePower: 4,
+        abilityName: "もうか",
+        effect: "特性 もうか：このポケモンのHPが半分以下のとき、わざのダメージに+1する（小数点切り捨て）。／だいもんじ(4)：相手に4ダメージ。"
+      },
+      {
+        id: "poke_007",
+        name: "カメックス",
+        hp: 10,
+        moveName: "ハイドロポンプ",
+        movePower: 3,
+        abilityName: "すいすい",
+        effect: "特性 すいすい（自分の番に1回）：おてんきチェックで☔/⚡なら、「くらえ！」を手札から出さずにわざを使える。／ハイドロポンプ(3)：相手に3ダメージ。"
+      },
+      {
+        id: "poke_025",
+        name: "ピカチュウ",
+        hp: 6,
+        moveName: "でんこうせっか",
+        movePower: 2,
+        abilityName: "せいでんき",
+        effect: "特性 せいでんき：他のトレーナーのポケモンからダメージを受けたとき、相手をまひにする（きぜつ時は使えない）。／でんこうせっか(2)：相手に2ダメージ。"
+      },
+      {
+        id: "poke_018",
+        name: "ピジョット",
+        hp: 8,
+        moveName: "エアスラッシュ",
+        movePower: 3,
+        abilityName: "するどいめ",
+        effect: "特性 するどいめ：このポケモンのわざに対して「よけて！」が使われたとき、与えるダメージを1減らす。／エアスラッシュ(3)：相手に3ダメージ。"
+      },
+      {
+        id: "poke_034",
+        name: "ニドキング",
+        hp: 9,
+        moveName: "メガホーン",
+        movePower: 3,
+        abilityName: "どくのトゲ",
+        effect: "特性 どくのトゲ：他のトレーナーのポケモンからダメージを受けたとき、相手をどくにする（きぜつ時は使えない）。／メガホーン(3)：相手に3ダメージ。"
+      }
+    ];
+
+    const CARD_EFFECTS = {
+      kurae: "「くらえ！」：自分の番に1回まで。わざを使うために出す（まひ時は☀/☀☁のみ使用可）。",
+      yokete: "「よけて！」：相手の「くらえ！」に対して1枚使い、わざのダメージを回避する。",
+      プラスパワー: "マーカー設置後、わざ使用時に必ずトラッシュし、与えるダメージを+1する（まひ時は無効）。",
+      ディフェンダー: "マーカー設置後、受けるわざダメージを1に固定する（どく・こんらんでは消費しない）。",
+      キズぐすり: "自分のポケモンのHPを2回復する。",
+      なんでもなおし: "自分のポケモンの特殊状態（ねむり・やけど・どく・まひ・こんらん・ひるみ）をすべて回復する。",
+      モンスターボール: "山札からカードを1枚引く。",
+      ライバルからの挑戦: "選んだ相手1人に1ダメージを与える。",
+      バリヤードのトリック: "自分のマーカー（+P/D）と選んだ相手のマーカーを入れ替える。",
+      カモネギのいたずら: "選んだ相手の手札を1枚トラッシュさせる。",
+      フリーザーの守り: "次の相手からのわざダメージを1減らす（軽減マーカー+1）。",
+      きのみ大豊作: "全員のHPを1回復する。",
+      プリンのライブ: "全員をねむり状態にする。",
+      ファイヤーからの試練: "リーダー以外の全員に1ダメージ。",
+      サンダーのペナルティ: "直前の攻撃者に1ダメージ。",
+      ミュウの祝福: "自分のHPを3回復し、山札から1枚引く。",
+      ミュウツーのプレッシャー: "選んだ相手1人に2ダメージ。",
+      おんみつマント: "もちもの：他のトレーナーのポケモンから受けるダメージを1減らす。"
+    };
+
+    const HELD_NAMES = [
+      "おんみつマント", "おんみつマント", "きあいのタスキ", "たべのこし", "ゴツゴツメット", "ふうせん",
+      "こだわりハチマキ", "しんかのきせき", "ぼうじんゴーグル", "いのちのたま", "ひかりのねんど", "でんきだま"
+    ];
+    const EVENT_REM_NAMES = [
+      "フリーザーの守り", "フリーザーの守り", "きのみ大豊作", "プリンのライブ",
+      "ファイヤーからの試練", "サンダーのペナルティ", "ミュウの祝福", "ミュウツーのプレッシャー"
+    ];
+
+    let master = FALLBACK_MASTER;
+    let state = null;
+    let viewerSeat = 0;
+    let starterQueue = [];
+    let currentTurnSkipAttack = false;
+    let lastAttackerSeat = null;
+    const hostP2P = new HostP2PManager();
+    const clientP2P = new ClientP2PManager();
+
+    const lobbyScreen = document.getElementById("lobbyScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const seatsGrid = document.getElementById("seatsGrid");
+    const handView = document.getElementById("handView");
+    const logView = document.getElementById("logView");
+    const statusSummary = document.getElementById("statusSummary");
+    const targetSelect = document.getElementById("targetSelect");
+    const offerSeatSelect = document.getElementById("offerSeat");
+    const sdpBox = document.getElementById("sdpBox");
+    const starterPanel = document.getElementById("starterPanel");
+    const starterChoices = document.getElementById("starterChoices");
+    const interruptPanel = document.getElementById("interruptPanel");
+    const interruptDesc = document.getElementById("interruptDesc");
+    const viewerSeatLabel = document.getElementById("viewerSeatLabel");
+
+    for (let i = 0; i < SEAT_COUNT; i += 1) {
+      const opt1 = document.createElement("option");
+      opt1.value = String(i);
+      opt1.textContent = `席 ${i}`;
+      targetSelect.appendChild(opt1);
+
+      const opt2 = document.createElement("option");
+      opt2.value = String(i);
+      opt2.textContent = `席 ${i}`;
+      offerSeatSelect.appendChild(opt2);
+    }
+
+    function setScreen(mode) {
+      lobbyScreen.style.display = mode === "lobby" ? "block" : "none";
+      gameScreen.style.display = mode === "game" ? "block" : "none";
+    }
+
+    function normalizeDeckNames(deck) {
+      let heldIdx = 0;
+      let evIdx = 0;
+      return deck.map((card) => {
+        if (card.category === "held") {
+          const name = HELD_NAMES[heldIdx % HELD_NAMES.length];
+          heldIdx += 1;
+          return { ...card, name };
+        }
+        if (card.name?.startsWith("イベント枠_")) {
+          const name = EVENT_REM_NAMES[evIdx % EVENT_REM_NAMES.length];
+          evIdx += 1;
+          return { ...card, name };
+        }
+        return card;
+      });
+    }
+
+    function getCardEffectText(card) {
+      return card.effect || CARD_EFFECTS[card.name] || CARD_EFFECTS[card.category] || "基本ルール効果カード。";
+    }
+
+    async function loadMaster() {
+      try {
+        const res = await fetch("./data/cards_basic.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        master = await res.json();
+      } catch (err) {
+        master = FALLBACK_MASTER;
+        console.warn("cards_basic.json 読込失敗のためフォールバック使用:", err);
+      }
+    }
+
+    function pickTwoStarters(usedIds) {
+      const candidates = STARTER_POOL.filter((p) => !usedIds.has(p.id));
+      const pool = candidates.length >= 2 ? candidates : STARTER_POOL;
+      const copy = [...pool].sort(() => Math.random() - 0.5);
+      return [copy[0], copy[1]];
+    }
+
+    function assignPokemonToSeat(seatIndex, chosen) {
+      const player = state.seats[seatIndex];
+      const bonus = player.role?.hpBonus || 0;
+      player.pokemon = { ...chosen };
+      player.maxHp = chosen.hp + bonus;
+      player.hp = player.maxHp;
+      state.log.push(`席${seatIndex}${player.isCpu ? "(CPU)" : ""}が「${chosen.name}」を選択（HP ${player.maxHp}）`);
+    }
+
+    function dealInitialHands(count) {
+      for (let i = 0; i < SEAT_COUNT; i += 1) {
+        drawCards(state, i, count);
+      }
+      state.log.push(`初期手札を各${count}枚配布`);
+    }
+
+    function advanceStarterSelection() {
+      const usedIds = new Set(state.seats.map((s) => s.pokemon?.id).filter(Boolean));
+      while (starterQueue.length > 0) {
+        const seatIndex = starterQueue[0];
+        const player = state.seats[seatIndex];
+        const pair = pickTwoStarters(usedIds);
+
+        if (player.isCpu) {
+          const chosen = pair[Math.floor(Math.random() * pair.length)];
+          assignPokemonToSeat(seatIndex, chosen);
+          usedIds.add(chosen.id);
+          starterQueue.shift();
+          continue;
+        }
+
+        state.phase = "starter_select";
+        state.activeSeat = seatIndex;
+        starterPanel.style.display = "block";
+        starterChoices.innerHTML = "";
+        for (const candidate of pair) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "starter-btn";
+          btn.innerHTML = `<strong>${candidate.name}</strong>（HP ${candidate.hp} / ${candidate.moveName} ${candidate.movePower}）<div class="card-effect">${candidate.effect}</div>`;
+          btn.addEventListener("click", () => {
+            assignPokemonToSeat(seatIndex, candidate);
+            starterQueue.shift();
+            starterPanel.style.display = "none";
+            advanceStarterSelection();
+          });
+          starterChoices.appendChild(btn);
+        }
+        syncAndRender();
+        return;
+      }
+
+      starterPanel.style.display = "none";
+      dealInitialHands(INITIAL_HAND_COUNT);
+      state.phase = "main";
+      const leaderSeat = Math.max(0, state.seats.findIndex((s) => s.role?.id === "leader"));
+      state.activeSeat = leaderSeat;
+      state.log.push(`ジムリーダー（席${leaderSeat}）からゲーム開始`);
+      beginSeatTurn(leaderSeat);
+    }
+
+    function enforceHandLimit(seatIndex, isCpu) {
+      const player = state.seats[seatIndex];
+      if (!player || player.flags.makengiActive || player.hand.length <= 4) return;
+      const indices = isCpu
+        ? chooseCpuDiscards(state, seatIndex, 4)
+        : Array.from({ length: player.hand.length - 4 }, (_, k) => player.hand.length - 1 - k);
+      for (const idx of indices) {
+        const [removed] = player.hand.splice(idx, 1);
+        if (removed) state.discard.push(removed);
+      }
+      state.log.push(`席${seatIndex}が手札上限（4枚）へ調整`);
+    }
+
+    function weatherCheck() {
+      const w = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+      state.weather = w;
+      state.log.push(`おてんきチェック：${w}`);
+      return w;
+    }
+
+    const EFFECT_HANDLERS = {
+      プラスパワー(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        if (p.statuses.paralysis) return state.log.push("まひ中のためプラスパワーは使用不可");
+        p.hand.splice(handIndex, 1);
+        p.markers.plusPower += 1;
+        state.log.push(`席${seatIndex}がプラスパワーを設置`);
+      },
+      ディフェンダー(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        if (p.statuses.paralysis) return state.log.push("まひ中のためディフェンダーは使用不可");
+        p.hand.splice(handIndex, 1);
+        p.markers.defender += 1;
+        state.log.push(`席${seatIndex}がディフェンダーを設置`);
+      },
+      キズぐすり(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        p.hp = Math.min(p.maxHp, p.hp + 2);
+        state.log.push(`席${seatIndex}がキズぐすりでHP2回復`);
+      },
+      なんでもなおし(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        for (const k of Object.keys(p.statuses)) p.statuses[k] = false;
+        state.log.push(`席${seatIndex}がなんでもなおしで状態異常を回復`);
+      },
+      モンスターボール(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        drawCards(state, seatIndex, 1);
+        state.log.push(`席${seatIndex}がモンスターボールで1ドロー`);
+      },
+      ライバルからの挑戦(seatIndex, handIndex, targetSeat) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        applyDamage(state, targetSeat, 1, { countForDefender: false });
+        state.log.push(`ライバルからの挑戦：席${targetSeat}へ1ダメージ`);
+      },
+      バリヤードのトリック(seatIndex, handIndex, targetSeat) {
+        const p = state.seats[seatIndex];
+        const t = state.seats[targetSeat];
+        p.hand.splice(handIndex, 1);
+        const tmp = p.markers;
+        p.markers = t.markers;
+        t.markers = tmp;
+        state.log.push(`バリヤードのトリック：席${seatIndex}と席${targetSeat}のマーカー入替`);
+      },
+      カモネギのいたずら(seatIndex, handIndex, targetSeat) {
+        const p = state.seats[seatIndex];
+        const t = state.seats[targetSeat];
+        p.hand.splice(handIndex, 1);
+        if (t.hand.length > 0) {
+          const [disc] = t.hand.splice(0, 1);
+          state.discard.push(disc);
+          state.log.push(`カモネギのいたずら：席${targetSeat}の手札を1枚トラッシュ`);
+        }
+      },
+      フリーザーの守り(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        p.markers.defender += 1;
+        state.log.push(`フリーザーの守り：席${seatIndex}に守りマーカー付与`);
+      },
+      きのみ大豊作(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        for (const s of state.seats) {
+          if (!s.knockedOut) s.hp = Math.min(s.maxHp, s.hp + 1);
+        }
+        state.log.push(`きのみ大豊作：生存者全員のHPを1回復`);
+      },
+      プリンのライブ(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        for (const s of state.seats) {
+          if (!s.knockedOut) s.statuses.sleep = true;
+        }
+        state.log.push(`プリンのライブ：生存者全員がねむり状態`);
+      },
+      ファイヤーからの試練(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        for (let i = 0; i < SEAT_COUNT; i += 1) {
+          if (state.seats[i].role?.id !== "leader") {
+            applyDamage(state, i, 1, { countForDefender: false });
+          }
+        }
+        state.log.push(`ファイヤーからの試練：リーダー以外に1ダメージ`);
+      },
+      サンダーのペナルティ(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        if (lastAttackerSeat !== null) {
+          applyDamage(state, lastAttackerSeat, 1, { countForDefender: false });
+          state.log.push(`サンダーのペナルティ：席${lastAttackerSeat}へ1ダメージ`);
+        }
+      },
+      ミュウの祝福(seatIndex, handIndex) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        p.hp = Math.min(p.maxHp, p.hp + 3);
+        drawCards(state, seatIndex, 1);
+        state.log.push(`ミュウの祝福：HP3回復＆1ドロー`);
+      },
+      ミュウツーのプレッシャー(seatIndex, handIndex, targetSeat) {
+        const p = state.seats[seatIndex];
+        p.hand.splice(handIndex, 1);
+        applyDamage(state, targetSeat, 2, { countForDefender: false });
+        state.log.push(`ミュウツーのプレッシャー：席${targetSeat}へ2ダメージ`);
+      }
+    };
+
+    function playHandCard(handIndex) {
+      if (!state || state.winner || state.phase !== "main") return;
+      const seatIndex = state.activeSeat;
+      const player = state.seats[seatIndex];
+      if (!player || player.isCpu) return;
+      const card = player.hand[handIndex];
+      if (!card) return;
+
+      const targetSeat = Number(targetSelect.value);
+      if (EFFECT_HANDLERS[card.name]) {
+        EFFECT_HANDLERS[card.name](seatIndex, handIndex, targetSeat);
+      } else if (card.category === "held") {
+        player.hand.splice(handIndex, 1);
+        if (player.heldItem) state.discard.push(player.heldItem);
+        player.heldItem = card;
+        state.log.push(`席${seatIndex}がもちもの「${card.name}」を装備`);
+      } else {
+        player.hand.splice(handIndex, 1);
+        state.discard.push(card);
+        state.log.push(`席${seatIndex}が「${card.name}」を使用`);
+      }
+
+      state.winner = evaluateWinner(state);
+      syncAndRender();
+    }
+
+    function applyPostDamageAbilities(attackerSeat, defenderSeat, dmg) {
+      if (dmg <= 0) return;
+      const attacker = state.seats[attackerSeat];
+      const defender = state.seats[defenderSeat];
+
+      if (attacker?.pokemon?.moveName === "ギガドレイン") {
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + 1);
+        drawCards(state, attackerSeat, 1);
+        state.log.push(`ギガドレイン効果：席${attackerSeat}がHP1回復＆1ドロー`);
+      }
+
+      if (defender && !defender.knockedOut && defenderSeat !== attackerSeat) {
+        if (defender.pokemon?.abilityName === "せいでんき") {
+          attacker.statuses.paralysis = true;
+          state.log.push(`せいでんき発動：席${attackerSeat}がまひ`);
+        }
+        if (defender.pokemon?.abilityName === "どくのトゲ") {
+          attacker.statuses.poison = true;
+          state.log.push(`どくのトゲ発動：席${attackerSeat}がどく`);
+        }
+      }
+    }
+
+    function finalizeAttack(attackerSeat, targetSeat, evaded) {
+      const attacker = state.seats[attackerSeat];
+      const defender = state.seats[targetSeat];
+      let base = attacker.pokemon?.movePower || 2;
+
+      if (attacker.pokemon?.abilityName === "もうか" && attacker.hp <= Math.floor(attacker.maxHp / 2)) {
+        base += 1;
+      }
+
+      let abilityModifier = 0;
+      if (defender?.heldItem?.name === "おんみつマント") abilityModifier -= 1;
+
+      const evadeDelta = (evaded && attacker.pokemon?.abilityName === "するどいめ") ? -1 : 0;
+      const dmg = resolveAttackHit(state, attackerSeat, targetSeat, base, {
+        evaded,
+        abilityModifier,
+        evadeDamageDelta: evadeDelta,
+        ignoreBurnEffect: attacker.pokemon?.abilityName === "こんじょう"
+      });
+
+      lastAttackerSeat = attackerSeat;
+      state.log.push(`席${attackerSeat}の${attacker.pokemon?.moveName || "わざ"} → 席${targetSeat}（${evaded ? "よけた！" : `${dmg}ダメ`}）`);
+      applyPostDamageAbilities(attackerSeat, targetSeat, dmg);
+      state.pendingInterrupt = null;
+      state.phase = "main";
+      state.winner = evaluateWinner(state);
+      syncAndRender();
+    }
+
+    function useMoveOnTarget(attackerSeat, targetSeat) {
+      if (!state || state.winner || state.phase !== "main") return;
+      const attacker = state.seats[attackerSeat];
+      const defender = state.seats[targetSeat];
+      if (!attacker || !defender || attacker.knockedOut || attackerSeat === targetSeat) return;
+      if (currentTurnSkipAttack) {
+        state.log.push(`席${attackerSeat}は状態異常のためわざを使えない`);
+        return;
+      }
+
+      const ability = attacker.pokemon?.abilityName;
+      let waived = false;
+      if (!state.kuraeUsedThisTurn && (ability === "ようりょくそ" || ability === "すいすい")) {
+        const w = weatherCheck();
+        if (ability === "ようりょくそ" && (w === "sunny" || w === "sunny_cloudy")) waived = true;
+        if (ability === "すいすい" && (w === "rain" || w === "thunderstorm")) waived = true;
+      }
+
+      if (!state.kuraeUsedThisTurn && !waived) {
+        const kuraeIdx = attacker.hand.findIndex((c) => {
+          if (c.category !== "kurae") return false;
+          if (attacker.statuses.paralysis) {
+            return c.weather === "sunny" || c.weather === "sunny_cloudy";
+          }
+          return true;
+        });
+        if (kuraeIdx === -1) {
+          state.log.push(attacker.statuses.paralysis
+            ? `席${attackerSeat}はまひ中のため☀/☀☁の「くらえ！」がない`
+            : `席${attackerSeat}は「くらえ！」がないためわざを使用できない`);
+          return;
+        }
+        const [used] = attacker.hand.splice(kuraeIdx, 1);
+        state.discard.push(used);
+      }
+
+      state.kuraeUsedThisTurn = true;
+
+      const yoketeIdx = defender.hand.findIndex((c) => c.category === "yokete");
+      if (yoketeIdx !== -1) {
+        if (defender.isCpu) {
+          const [usedY] = defender.hand.splice(yoketeIdx, 1);
+          state.discard.push(usedY);
+          state.log.push(`席${targetSeat}(CPU)が「よけて！」を使用`);
+          finalizeAttack(attackerSeat, targetSeat, true);
+          return;
+        }
+        state.phase = "interrupt";
+        state.pendingInterrupt = { attackerSeat, targetSeat, yoketeIdx };
+        syncAndRender();
+        return;
+      }
+
+      finalizeAttack(attackerSeat, targetSeat, false);
+    }
+
+    function runCpuUntilHumanTurn() {
+      let guard = 0;
+      while (state && !state.winner && state.phase === "main" && state.seats[state.activeSeat]?.isCpu && guard < 30) {
+        guard += 1;
+        const seatIndex = state.activeSeat;
+        const turnInfo = startTurn(state, seatIndex);
+        const player = state.seats[seatIndex];
+        if (!player || player.knockedOut) {
+          state.activeSeat = nextSeatCounterClockwise(seatIndex);
+          continue;
+        }
+        const plan = planCpuTurn(state, seatIndex, { skipAttack: turnInfo.skipAttack });
+        for (const act of plan.actions || []) {
+          if (act.type === "attach_marker" && act.marker === "plusPower") {
+            player.hand.splice(act.handIndex, 1);
+            player.markers.plusPower += 1;
+            state.log.push(`席${seatIndex}(CPU)がプラスパワーを設置`);
+          } else if (act.type === "attack") {
+            useMoveOnTarget(seatIndex, act.targetSeat);
+          }
+        }
+        enforceHandLimit(seatIndex, true);
+        state.winner = evaluateWinner(state);
+        state.turnNumber += 1;
+        state.activeSeat = nextSeatCounterClockwise(seatIndex);
+      }
+    }
+
+    function beginSeatTurn(seatIndex) {
+      if (!state || state.winner || state.phase !== "main") return;
+      const player = state.seats[seatIndex];
+      if (!player || player.knockedOut) {
+        state.activeSeat = nextSeatCounterClockwise(seatIndex);
+        runCpuUntilHumanTurn();
+        syncAndRender();
+        return;
+      }
+      if (player.isCpu) {
+        runCpuUntilHumanTurn();
+        syncAndRender();
+        return;
+      }
+      const turnInfo = startTurn(state, seatIndex);
+      currentTurnSkipAttack = Boolean(turnInfo.skipAttack);
+      state.log.push(`席${seatIndex}の番開始（引枚数:${turnInfo.drawCount} / わざ不可:${currentTurnSkipAttack}）`);
+      syncAndRender();
+    }
+
+    function startGame() {
+      try {
+        const humanCount = Number(document.getElementById("humanCount").value);
+        const { deck } = generateBasicDeck(master);
+        const normalizedDeck = normalizeDeckNames(deck);
+        const dealt = dealRoles(master.roles);
+
+        const leaderIdx = dealt.findIndex((s) => s.role?.id === "leader");
+        const ordered = leaderIdx >= 0
+          ? [...dealt.slice(leaderIdx), ...dealt.slice(0, leaderIdx)].map((s, idx) => ({ ...s, seat: idx }))
+          : dealt;
+
+        const roles = ordered.map((s, idx) => ({
+          ...s,
+          isCpu: idx >= humanCount,
+          pokemon: { id: "", name: "未選択", moveName: "-", movePower: 0, abilityName: "-", effect: "" }
+        }));
+
+        state = createInitialGameState(master, roles, normalizedDeck);
+        state.phase = "starter_select";
+        state.log.push(`6人戦開始（人間:${humanCount} / CPU:${SEAT_COUNT - humanCount}）`);
+        viewerSeat = 0;
+
+        starterQueue = [0];
+        let cur = 0;
+        for (let i = 1; i < SEAT_COUNT; i += 1) {
+          cur = nextSeatCounterClockwise(cur);
+          starterQueue.push(cur);
+        }
+
+        setScreen("game");
+        advanceStarterSelection();
+      } catch (err) {
+        showFatalError(String(err?.stack || err));
+      }
+    }
+
+    function syncAndRender() {
+      hostP2P.broadcastViews(state, buildSeatView);
+      render();
+    }
+
+    function render() {
+      if (!state) return;
+      const view = buildSeatView(state, viewerSeat);
+      viewerSeatLabel.textContent = String(viewerSeat);
+      statusSummary.textContent = `Phase:${view.phase} | Turn ${view.turnNumber} | 天気:${view.weather} | 手番:席${view.activeSeat} | 山札:${view.deckCount} | 勝者:${view.winner ?? "未決"}`;
+
+      if (view.phase === "interrupt" && view.pendingInterrupt && view.pendingInterrupt.targetSeat === viewerSeat) {
+        interruptPanel.style.display = "block";
+        interruptDesc.textContent = `席${view.pendingInterrupt.attackerSeat}から攻撃を受けています。`;
+      } else {
+        interruptPanel.style.display = "none";
+      }
+
+      seatsGrid.innerHTML = "";
+      for (const s of view.seats) {
+        const div = document.createElement("div");
+        div.className = `seat ${s.seat === view.activeSeat ? "active" : ""} ${s.knockedOut ? "ko" : ""}`;
+        const st = Object.entries(s.statuses).filter(([, v]) => v).map(([k]) => k).join(",") || "なし";
+        const poke = s.pokemon || { name: "未選択", moveName: "-", movePower: 0, effect: "" };
+        div.innerHTML = `
+          <div><strong>席 ${s.seat}</strong> ${s.isCpu ? "[CPU]" : "[人間]"} | 役割: ${s.role.name}</div>
+          <div>HP: ${s.hp}/${s.maxHp} | 手札: ${s.handCount} | もちもの: ${s.heldItem?.name || "なし"}</div>
+          <div>マーカー: +P=${s.markers.plusPower}, D=${s.markers.defender} | 状態: ${st}</div>
+          <div class="poke-box">
+            <div><strong>${poke.name}</strong>（${poke.moveName} / ${poke.movePower}）</div>
+            <div class="card-effect">${poke.effect || "未選択"}</div>
+          </div>
+        `;
+        seatsGrid.appendChild(div);
+      }
+
+      handView.innerHTML = "";
+      const self = view.seats[viewerSeat] || state.seats[viewerSeat];
+      (self?.hand || []).forEach((card, idx) => {
+        const cDiv = document.createElement("div");
+        cDiv.className = "card";
+        const img = document.createElement("img");
+        img.src = `./assets/cards/${card.id}.webp`;
+        img.alt = card.name;
+        img.onerror = () => img.remove();
+        const title = document.createElement("div");
+        title.innerHTML = `<strong>${card.name}</strong> (${card.weather})`;
+        const effect = document.createElement("div");
+        effect.className = "card-effect";
+        effect.textContent = getCardEffectText(card);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "このカードを使う";
+        btn.addEventListener("click", () => playHandCard(idx));
+        cDiv.append(img, title, effect, btn);
+        handView.appendChild(cDiv);
+      });
+
+      logView.textContent = view.log.join("\n");
+    }
+
+    document.getElementById("startGame").addEventListener("click", startGame);
+    document.getElementById("backToLobby").addEventListener("click", () => setScreen("lobby"));
+    document.getElementById("useMoveBtn").addEventListener("click", () => {
+      if (!state || state.phase !== "main") return;
+      if (state.seats[state.activeSeat]?.isCpu) return;
+      useMoveOnTarget(state.activeSeat, Number(targetSelect.value));
+    });
+    document.getElementById("endTurnBtn").addEventListener("click", () => {
+      if (!state || state.winner || state.phase !== "main") return;
+      const cur = state.activeSeat;
+      if (state.seats[cur]?.isCpu) return;
+      enforceHandLimit(cur, false);
+      state.turnNumber += 1;
+      state.activeSeat = nextSeatCounterClockwise(cur);
+      beginSeatTurn(state.activeSeat);
+    });
+
+    document.getElementById("useYoketeBtn").addEventListener("click", () => {
+      const pi = state?.pendingInterrupt;
+      if (!pi) return;
+      const def = state.seats[pi.targetSeat];
+      const [used] = def.hand.splice(pi.yoketeIdx, 1);
+      state.discard.push(used);
+      state.log.push(`席${pi.targetSeat}が「よけて！」を使用`);
+      finalizeAttack(pi.attackerSeat, pi.targetSeat, true);
+    });
+
+    document.getElementById("skipYoketeBtn").addEventListener("click", () => {
+      const pi = state?.pendingInterrupt;
+      if (!pi) return;
+      finalizeAttack(pi.attackerSeat, pi.targetSeat, false);
+    });
+
+    hostP2P.onAction = (seatIndex, payload) => {
+      if (!state) return;
+      if (payload?.type === "attack" && state.activeSeat === seatIndex && state.phase === "main") {
+        useMoveOnTarget(seatIndex, Number(payload.targetSeat));
+      } else if (payload?.type === "yokete_decision" && state.phase === "interrupt" && state.pendingInterrupt?.targetSeat === seatIndex) {
+        const pi = state.pendingInterrupt;
+        if (payload.useYokete) {
+          const def = state.seats[pi.targetSeat];
+          const [used] = def.hand.splice(pi.yoketeIdx, 1);
+          state.discard.push(used);
+          state.log.push(`席${pi.targetSeat}(P2P)が「よけて！」を使用`);
+          finalizeAttack(pi.attackerSeat, pi.targetSeat, true);
+        } else {
+          finalizeAttack(pi.attackerSeat, pi.targetSeat, false);
+        }
+      }
+    };
+
+    clientP2P.onState = (view) => {
+      viewerSeat = view.viewerSeat;
+      state = {
+        ...view,
+        deck: Array(view.deckCount).fill({}),
+        discard: Array(view.discardCount).fill({})
+      };
+      setScreen("game");
+      render();
+    };
+
+    document.getElementById("createOffer").addEventListener("click", async () => {
+      sdpBox.value = await hostP2P.createOfferForSeat(Number(offerSeatSelect.value));
+    });
+    document.getElementById("acceptAnswer").addEventListener("click", async () => {
+      await hostP2P.acceptAnswer(sdpBox.value);
+    });
+    document.getElementById("createAnswer").addEventListener("click", async () => {
+      sdpBox.value = await clientP2P.createAnswerFromOffer(sdpBox.value);
+    });
+
+    setScreen("lobby");
+    loadMaster();
+  </script>
+</body>
+</html>
