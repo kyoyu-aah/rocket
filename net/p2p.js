@@ -1,4 +1,3 @@
-
 const DEFAULT_RTC_CONFIG = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
 };
@@ -18,10 +17,6 @@ function waitIceGatheringComplete(pc) {
   });
 }
 
-/**
- * 秘匿境界を保ったクライアント向けスナップショット生成
- * - 他席の手札・未公開役割は除外する
- */
 export function buildSeatView(fullState, viewerSeat) {
   return {
     ruleMode: fullState.ruleMode,
@@ -32,12 +27,14 @@ export function buildSeatView(fullState, viewerSeat) {
     kuraeUsedThisTurn: fullState.kuraeUsedThisTurn,
     deckCount: fullState.deck.length,
     discardCount: fullState.discard.length,
+    pendingInterrupt: fullState.pendingInterrupt || null,
     winner: fullState.winner,
-    log: fullState.log.slice(-30),
+    log: fullState.log.slice(-40),
     viewerSeat,
     seats: fullState.seats.map((seat, idx) => ({
       seat: seat.seat,
       isCpu: seat.isCpu,
+      pokemon: seat.pokemon,
       hp: seat.hp,
       maxHp: seat.maxHp,
       knockedOut: seat.knockedOut,
@@ -47,7 +44,9 @@ export function buildSeatView(fullState, viewerSeat) {
       tools: seat.tools,
       statuses: seat.statuses,
       markers: seat.markers,
-      role: seat.role?.public || idx === viewerSeat ? seat.role : { id: "hidden", name: "？？？", public: false, hpBonus: 0 }
+      role: seat.role?.public || idx === viewerSeat
+        ? seat.role
+        : { id: "hidden", name: "？？？", public: false, hpBonus: 0 }
     }))
   };
 }
@@ -55,7 +54,7 @@ export function buildSeatView(fullState, viewerSeat) {
 export class HostP2PManager {
   constructor(config = DEFAULT_RTC_CONFIG) {
     this.config = config;
-    this.peers = new Map(); // seatIndex -> { pc, channel }
+    this.peers = new Map();
     this.onAction = null;
     this.onPeerChange = null;
   }
@@ -83,9 +82,7 @@ export class HostP2PManager {
     this.peers.set(seatIndex, entry);
 
     pc.onconnectionstatechange = () => {
-      if (this.onPeerChange) {
-        this.onPeerChange(seatIndex, pc.connectionState);
-      }
+      if (this.onPeerChange) this.onPeerChange(seatIndex, pc.connectionState);
     };
 
     channel.onmessage = (event) => {
@@ -128,9 +125,7 @@ export class ClientP2PManager {
       this.channel.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data);
-          if (msg.type === "state" && this.onState) {
-            this.onState(msg.view);
-          }
+          if (msg.type === "state" && this.onState) this.onState(msg.view);
         } catch (err) {
           console.error("クライアント受信エラー:", err);
         }
