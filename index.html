@@ -520,16 +520,19 @@
       appendLog(`席${seatIndex}${player.isCpu ? "(CPU)" : ""}が「${chosen.name}」を選択（HP ${player.maxHp}）`);
     }
 
-    function fallbackDraw(seatIndex, count) {
-      const player = state.seats[seatIndex];
-      if (!player) return 0;
-      state.deck = state.deck || [];
-      state.discard = state.discard || [];
+    function drawFromStateDeck(seatIndex, count) {
+      const player = state?.seats?.[seatIndex];
+      if (!player || count <= 0) return 0;
+      if (!Array.isArray(player.hand)) player.hand = [];
+      if (!Array.isArray(state.deck)) state.deck = [];
+      if (!Array.isArray(state.discard)) state.discard = [];
+
       let drawn = 0;
       for (let i = 0; i < count; i += 1) {
         if (state.deck.length === 0 && state.discard.length > 0) {
           state.deck = shuffleArray(state.discard);
           state.discard = [];
+          appendLog("山札切れのためトラッシュをシャッフルして再構築");
         }
         const card = state.deck.pop();
         if (!card) break;
@@ -544,13 +547,14 @@
         const player = state.seats[i];
         if (!player) continue;
         player.hand = [];
-        drawCards(state, i, count);
-        if (player.hand.length < count) fallbackDraw(i, count - player.hand.length);
+        const drawn = drawFromStateDeck(i, count);
+        if (drawn < count) {
+          drawCards(state, i, count - drawn);
+        }
       }
       appendLog(`初期手札を各${count}枚ドロー`);
     }
 
-    // ターン開始時のドローを確実に実行し、実際の増加枚数を返す
     function performTurnStartDraw(seatIndex, turnInfo) {
       const player = state.seats[seatIndex];
       if (!player || player.knockedOut) return 0;
@@ -560,20 +564,20 @@
       if (state.turnDrawDone[turnKey]) return 0;
 
       const targetGain = TURN_DRAW_COUNT + (player.pokemon?.abilityName === "はっこう" ? 1 : 0);
-      const beforeHand = player.hand.length;
-      const reportedDraw = typeof turnInfo?.drawnCount === "number" ? turnInfo.drawnCount : 0;
-      const needed = reportedDraw >= targetGain ? 0 : targetGain;
+      const beforeLen = Array.isArray(player.hand) ? player.hand.length : 0;
 
-      if (needed > 0) {
-        const beforeDraw = player.hand.length;
-        drawCards(state, seatIndex, needed);
-        const addedByRules = Math.max(0, player.hand.length - beforeDraw);
-        if (addedByRules < needed) {
-          fallbackDraw(seatIndex, needed - addedByRules);
+      const actualDrawn = drawFromStateDeck(seatIndex, targetGain);
+      if (actualDrawn < targetGain) {
+        const beforeRule = player.hand.length;
+        drawCards(state, seatIndex, targetGain - actualDrawn);
+        const ruleAdded = Math.max(0, player.hand.length - beforeRule);
+        if (ruleAdded === 0 && typeof turnInfo?.drawnCount === "number" && turnInfo.drawnCount > 0) {
+          // rules.js 側で別経路加算された場合のフォールバック記録
         }
       }
+
       state.turnDrawDone[turnKey] = true;
-      return Math.max(0, player.hand.length - beforeHand);
+      return Math.max(0, player.hand.length - beforeLen);
     }
 
     function advanceStarterSelection() {
@@ -664,10 +668,10 @@
       if (ability === "ようりょくそ") { const w = weatherCheck(); if (w === "sunny" || w === "sunny_cloudy") abilityKuraeWaived = true; }
       else if (ability === "すいすい") { const w = weatherCheck(); if (w === "rain" || w === "thunderstorm") abilityKuraeWaived = true; }
       else if (ability === "あめうけざら") { const w = weatherCheck(); if (w === "rain" || w === "thunderstorm") { player.hp = Math.min(player.maxHp, player.hp + 1); for (const k of Object.keys(player.statuses)) player.statuses[k] = false; } }
-      else if (ability === "しゅうかく" || ability === "はっこう") { drawCards(state, seatIndex, 1); appendLog(`席${seatIndex}が「${ability}」で1ドロー`); }
+      else if (ability === "しゅうかく" || ability === "はっこう") { drawFromStateDeck(seatIndex, 1); appendLog(`席${seatIndex}が「${ability}」で1ドロー`); }
       else if (ability === "ダウンロード") { const t = state.seats.find((s, i) => i !== seatIndex && !s.knockedOut && s.hand.length > 0); if (t) { player.hand.push(t.hand.shift()); appendLog(`席${seatIndex}が席${t.seat}から1枚ドロー`); } }
-      else if (ability === "アナライズ") { const n = Math.min(player.hand.length, Math.max(0, player.hp)); if (n > 0) { state.discard.push(...player.hand.splice(0, n)); drawCards(state, seatIndex, n); appendLog(`席${seatIndex}が${n}枚トラッシュ＆${n}ドロー`); } }
-      else if (ability === "すてみ" && player.hp > 1) { player.hp -= 1; drawCards(state, seatIndex, 1); appendLog(`席${seatIndex}がHP1減らし1ドロー`); }
+      else if (ability === "アナライズ") { const n = Math.min(player.hand.length, Math.max(0, player.hp)); if (n > 0) { state.discard.push(...player.hand.splice(0, n)); drawFromStateDeck(seatIndex, n); appendLog(`席${seatIndex}が${n}枚トラッシュ＆${n}ドロー`); } }
+      else if (ability === "すてみ" && player.hp > 1) { player.hp -= 1; drawFromStateDeck(seatIndex, 1); appendLog(`席${seatIndex}がHP1減らし1ドロー`); }
       else if (ability === "せいぎのこころ") { const r = state.seats.find((s, i) => i !== seatIndex && !s.knockedOut); if (r && player.hand.length > 0) { const cnt = player.hand.length; r.hand.push(...player.hand.splice(0, cnt)); abilityKuraeWaived = true; appendLog(`席${seatIndex}が手札${cnt}枚を席${r.seat}へ譲渡`); } }
       syncAndRender();
     }
@@ -685,18 +689,18 @@
       const player = state.seats[seatIndex], card = player?.hand?.[handIndex];
       if (!card) return;
       appendLog(`席${seatIndex}の行動：カード「${card.name}」を使用（対象:席${targetSeat}）`);
-      if (card.name === "きんのたま") { player.hand.splice(handIndex, 1); drawCards(state, targetSeat, 2); }
+      if (card.name === "きんのたま") { player.hand.splice(handIndex, 1); drawFromStateDeck(targetSeat, 2); }
       else if (card.name === "ディフェンダー" && player.markers.defender < 1) { player.hand.splice(handIndex, 1); player.markers.defender = 1; }
       else if (card.name === "キズぐすり" && !player.flags?.stonesEdgeNoHeal) { player.hand.splice(handIndex, 1); player.hp = Math.min(player.maxHp, player.hp + 2); }
       else if (card.name === "キズぐすり・なんでもなおし") { player.hand.splice(handIndex, 1); if (!player.flags?.stonesEdgeNoHeal) player.hp = Math.min(player.maxHp, player.hp + 2); for (const k of Object.keys(player.statuses)) player.statuses[k] = false; }
       else if (card.name === "プラスパワー" && player.markers.plusPower < 1) { player.hand.splice(handIndex, 1); player.markers.plusPower = 1; }
       else if (card.name === "バリヤードのトリック") { const t = state.seats[targetSeat]; if (t && !t.knockedOut && targetSeat !== seatIndex && t.pokemon?.abilityName !== "はやおき") { player.hand.splice(handIndex, 1); if (t.hand.length) player.hand.push(...t.hand.splice(Math.floor(Math.random() * t.hand.length), 1)); } }
-      else if (card.name === "カモネギのいたずら") { const t = state.seats[targetSeat]; if (t && !t.knockedOut && targetSeat !== seatIndex) { player.hand.splice(handIndex, 1); if (mode === "discard" && t.hand.length) state.discard.push(...t.hand.splice(Math.floor(Math.random() * t.hand.length), 1)); else if (t.heldItem) { state.discard.push(t.heldItem); t.heldItem = null; if (t.pokemon?.abilityName === "まけんき") drawCards(state, targetSeat, 2); } else if (t.markers.plusPower > 0) t.markers.plusPower = 0; else if (t.markers.defender > 0) t.markers.defender = 0; } }
+      else if (card.name === "カモネギのいたずら") { const t = state.seats[targetSeat]; if (t && !t.knockedOut && targetSeat !== seatIndex) { player.hand.splice(handIndex, 1); if (mode === "discard" && t.hand.length) state.discard.push(...t.hand.splice(Math.floor(Math.random() * t.hand.length), 1)); else if (t.heldItem) { state.discard.push(t.heldItem); t.heldItem = null; if (t.pokemon?.abilityName === "まけんき") drawFromStateDeck(targetSeat, 2); } else if (t.markers.plusPower > 0) t.markers.plusPower = 0; else if (t.markers.defender > 0) t.markers.defender = 0; } }
       else if (card.name === "フリーザーの守り") { player.hand.splice(handIndex, 1); for (const k of Object.keys(player.statuses)) player.statuses[k] = false; }
       else if (card.name === "ミュウの祝福") { player.hand.splice(handIndex, 1); for (const s of state.seats) if (s && !s.knockedOut && !s.flags?.stonesEdgeNoHeal) s.hp = Math.min(s.maxHp, s.hp + 2); }
       else if (card.name === "プリンのライブ") { const t = state.seats[targetSeat]; if (t && !t.knockedOut && t.pokemon?.abilityName !== "はやおき") { player.hand.splice(handIndex, 1); if (weatherCheck() === "thunderstorm") inflictStatus(t, "sleep", { fromOtherMove: true }); } }
       else if (card.name === "ライバルからの挑戦") { const t = state.seats[targetSeat]; if (t && !t.knockedOut && targetSeat !== seatIndex) { player.hand.splice(handIndex, 1); let turn = "target"; for (let r = 0; r < 20; r += 1) { const cur = turn === "target" ? t : player; const other = turn === "target" ? seatIndex : targetSeat; const kIdx = cur.hand.findIndex((c) => isKuraeCard(c)); if (kIdx === -1) { applyDamage(state, other, 2, { countForDefender: false }); break; } state.discard.push(...cur.hand.splice(kIdx, 1)); turn = turn === "target" ? "self" : "target"; } } }
-      else if (isHeldCard(card)) { player.hand.splice(handIndex, 1); if (player.heldItem) { state.discard.push(player.heldItem); if (player.pokemon?.abilityName === "まけんき") drawCards(state, seatIndex, 2); } player.heldItem = { ...card, category: "held", effect: getCardEffectText(card) }; }
+      else if (isHeldCard(card)) { player.hand.splice(handIndex, 1); if (player.heldItem) { state.discard.push(player.heldItem); if (player.pokemon?.abilityName === "まけんき") drawFromStateDeck(seatIndex, 2); } player.heldItem = { ...card, category: "held", effect: getCardEffectText(card) }; }
       else { player.hand.splice(handIndex, 1); state.discard.push(card); }
       syncKnockouts(); state.winner = evaluateStrictWinner(); syncAndRender();
     }
@@ -818,11 +822,12 @@
         const seatIndex = state.activeSeat, player = state.seats[seatIndex];
         if (!player || player.knockedOut) { state.activeSeat = nextSeatCounterClockwise(seatIndex); continue; }
         state.kuraeUsedThisTurn = false;
-        const turnInfo = startTurn(state, seatIndex);
+        let turnInfo = null;
+        try { turnInfo = startTurn(state, seatIndex); } catch (err) { appendLog(`警告: startTurn例外 (${err?.message || err})`); }
         const drew = performTurnStartDraw(seatIndex, turnInfo);
         const st = player.statuses || {}, blocked = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
         if (st.sleep) st.sleep = false; if (st.flinch) st.flinch = false;
-        appendLog(`席${seatIndex}(CPU)の手番開始（+${drew}ドロー）`);
+        appendLog(`席${seatIndex}(CPU)の手番開始（+${drew}ドロー / 手札${player.hand.length}枚）`);
         if (!blocked) {
           const plan = planCpuTurn(state, seatIndex, { skipAttack: false });
           for (const act of plan.actions || []) {
@@ -849,7 +854,14 @@
         if (!player || player.knockedOut) state.activeSeat = nextSeatCounterClockwise(seatIndex);
         runCpuUntilHumanTurn(); state.winner = evaluateStrictWinner(); syncAndRender(); return;
       }
-      const turnInfo = startTurn(state, seatIndex);
+      let turnInfo = null;
+      try {
+        turnInfo = startTurn(state, seatIndex);
+      } catch (err) {
+        appendLog(`警告: startTurn例外 (${err?.message || err})`);
+      }
+      state.phase = "main";
+      state.activeSeat = seatIndex;
       const drew = performTurnStartDraw(seatIndex, turnInfo);
       const st = player.statuses || {};
       let blocked = Boolean(turnInfo?.skipAttack || st.sleep || st.flinch);
@@ -857,7 +869,7 @@
       if (st.flinch) { st.flinch = false; appendLog(`席${seatIndex}は「ひるみ」回復`); }
       if (st.confusion && Math.random() < 0.5) { applyDamage(state, seatIndex, 1, { countForDefender: false }); blocked = true; appendLog(`席${seatIndex}が「こんらん」で自傷1ダメ`); }
       currentTurnSkipAttack = blocked;
-      appendLog(`席${seatIndex}の手番開始（+${drew}ドロー）`);
+      appendLog(`席${seatIndex}の手番開始（+${drew}ドロー / 手札${player.hand.length}枚）`);
       syncAndRender();
     }
 
