@@ -5,119 +5,348 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Rocket Basic 6P (Offline Complete)</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 16px; background: #f4f6f9; color: #1b1f23; }
-    .panel { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-    .error-box { background: #fff5f5; border: 2px solid #cf222e; color: #82071e; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: none; white-space: pre-wrap; font-size: 12px; }
-    .banner-winner { background: #dafbe1; border: 2px solid #1a7f37; color: #0f5132; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: none; font-weight: 700; }
-    .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 10px; }
-    .seat { background: #fff; border: 1px solid #c8d1dc; border-radius: 10px; padding: 10px; }
-    .seat.active { border-color: #0969da; box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.22); }
-    .seat.ko { opacity: 0.58; background: #eef1f4; }
-    .seat.selected-target { outline: 2px solid #cf222e; }
-    .poke-box { margin-top: 6px; padding: 6px 8px; background: #f6f8fa; border-radius: 6px; font-size: 12px; }
-    .held-box { margin-top: 6px; padding: 6px 8px; background: #fff8e1; border: 1px solid #f0d060; border-radius: 6px; font-size: 11px; }
-    .marker-line { margin-top: 4px; font-size: 11px; color: #0550ae; font-weight: 600; }
-    .ability-btn { margin-top: 6px; padding: 4px 10px; font-size: 12px; border: 1px solid #0969da; background: #ddf4ff; color: #0550ae; border-radius: 6px; font-weight: 600; }
-    .ability-badge { margin-top: 6px; font-size: 11px; color: #1a7f37; font-weight: 600; }
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #0284c7;
+      --primary-bg: #e0f2fe;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .app-shell { max-width: 1440px; margin: 0 auto; }
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .app-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; }
+    .mode-pill {
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .error-box {
+      background: var(--danger-bg);
+      border: 2px solid var(--danger);
+      color: #7f1d1d;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: none;
+      white-space: pre-wrap;
+      font-size: 12px;
+    }
+    .banner-winner {
+      background: var(--success-bg);
+      border: 2px solid var(--success);
+      color: #14532d;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      display: none;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .hud {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hud-stats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .stat-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .stat-chip.weather { background: #fef9c3; border-color: #eab308; color: #713f12; }
+    .stat-chip.turn { background: var(--primary-bg); border-color: var(--primary); color: #0369a1; }
+    .hud-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+    .seat {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .seat.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
+    }
+    .seat.ko { opacity: 0.6; background: #e2e8f0; }
+    .seat.selected-target { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2); }
+    .seat-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .seat-name { font-weight: 800; font-size: 14px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .badge.role-leader { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .badge.role-rocket { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+    .badge.role-challenger { background: #e0e7ff; color: #3730a3; border-color: #6366f1; }
+    .badge.role-trainer { background: #dcfce7; color: #166534; border-color: #22c55e; }
+    .badge.role-secret { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .badge.active-tag { background: var(--primary); color: #fff; }
+    .badge.target-tag { background: var(--danger); color: #fff; }
+    .hp-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .hp-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .hp-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .hp-fill { height: 100%; background: #16a34a; transition: width 0.2s ease; }
+    .hp-fill.mid { background: #eab308; }
+    .hp-fill.low { background: #dc2626; }
+    .poke-box {
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .poke-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 700; }
+    .held-box {
+      padding: 7px 10px;
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+    .meta-line { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .ability-btn {
+      margin-top: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      border: 1px solid var(--primary);
+      background: var(--primary-bg);
+      color: #0369a1;
+      border-radius: 7px;
+      font-weight: 700;
+    }
+    .ability-badge { margin-top: 6px; font-size: 11px; color: var(--success); font-weight: 700; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    textarea { width: 100%; min-height: 70px; font-family: ui-monospace, monospace; font-size: 12px; }
-    .hand { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .card { width: 224px; border: 1px solid #adb5bd; border-radius: 8px; padding: 8px; background: #fafbfc; font-size: 11px; display: flex; flex-direction: column; gap: 5px; }
-    .card-effect { color: #495057; line-height: 1.4; white-space: pre-line; }
-    .starter-choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-    .starter-btn { border: 1px solid #0969da; background: #eef6ff; border-radius: 8px; padding: 10px; cursor: pointer; text-align: left; max-width: 400px; }
-    .interrupt-box { border: 2px solid #cf222e; background: #fff5f5; }
-    .picker-box { border: 2px solid #0969da; background: #f0f7ff; }
-    button { cursor: pointer; }
+    textarea { width: 100%; min-height: 70px; font-family: ui-monospace, monospace; font-size: 12px; border-radius: 8px; border: 1px solid var(--border); padding: 8px; }
+    .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    .card {
+      border: 1.5px solid var(--border);
+      border-top-width: 5px;
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--surface);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card.kind-kurae { border-top-color: #ef4444; background: #fffafa; }
+    .card.kind-yokete { border-top-color: #0ea5e9; background: #f8fcff; }
+    .card.kind-held { border-top-color: #eab308; background: #fffdf5; }
+    .card.kind-event { border-top-color: #8b5cf6; background: #fbfaff; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; font-size: 12px; font-weight: 800; }
+    .card-effect { color: var(--muted); line-height: 1.45; white-space: pre-line; }
+    .card-note { font-size: 10px; color: #64748b; }
+    .starter-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; }
+    .starter-btn {
+      border: 1.5px solid var(--primary);
+      background: var(--primary-bg);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .interrupt-box { border: 2px solid var(--danger); background: var(--danger-bg); }
+    .picker-box { border: 2px solid var(--primary); background: #f0f9ff; }
+    button, select {
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    button.subtle { background: var(--surface-2); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    pre { background: #0d1117; color: #e6edf3; padding: 10px; border-radius: 8px; max-height: 260px; overflow: auto; font-size: 12px; }
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-height: 260px;
+      overflow: auto;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .log-line { padding: 1px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    .log-line.turn { color: #7dd3fc; font-weight: 700; }
+    .log-line.attack { color: #fca5a5; }
+    .log-line.ko { color: #fde047; font-weight: 700; }
+    .log-line.draw { color: #86efac; }
   </style>
 </head>
 <body>
-  <h1>お前、もしかしてロケット団？ Basic 6P（オフライン完全版）</h1>
-  <div id="fatalError" class="error-box"></div>
-  <div id="winnerBanner" class="banner-winner"></div>
+  <div class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">お前、もしかしてロケット団？ Basic 6P</h1>
+      <span class="mode-pill">OFFLINE COMPLETE / 画像未挿入</span>
+    </header>
 
-  <section id="lobbyScreen" class="panel">
-    <h2>ゲーム開始前（ロビー・接続設定）</h2>
-    <div class="row">
-      <label>人間人数:
-        <select id="humanCount">
-          <option value="1" selected>1人（CPU 5）</option>
-          <option value="2">2人（CPU 4）</option>
-          <option value="3">3人（CPU 3）</option>
-          <option value="4">4人（CPU 2）</option>
-          <option value="5">5人（CPU 1）</option>
-          <option value="6">6人（CPU 0）</option>
-        </select>
-      </label>
-      <label>初期手札枚数: <strong id="initialHandFixed">4枚固定（開始時2枚ドロー）</strong></label>
-      <button id="startGame" type="button">6人戦を開始（画面切替）</button>
-    </div>
-    <div style="margin-top:12px;">
-      <strong>WebRTC P2P（オフライン版では無効・ローカル権威）</strong>
-      <div class="row" style="margin-top:8px;">
-        <label>招待席: <select id="offerSeat"></select></label>
-        <button id="createOffer" type="button" disabled>Offer作成（ホスト）</button>
-        <button id="acceptAnswer" type="button" disabled>Answer適用（ホスト）</button>
-        <button id="createAnswer" type="button" disabled>Answer作成（参加者）</button>
-      </div>
-      <textarea id="sdpBox" placeholder="オフラインモードのためオンライン接続は行いません" disabled></textarea>
-    </div>
-  </section>
+    <div id="fatalError" class="error-box"></div>
+    <div id="winnerBanner" class="banner-winner"></div>
 
-  <section id="gameScreen" style="display:none;">
-    <div class="panel">
+    <section id="lobbyScreen" class="panel">
+      <h2 style="margin:0 0 10px;font-size:16px;">ゲーム開始前（ロビー・接続設定）</h2>
       <div class="row">
-        <button id="backToLobby" type="button">ロビーへ戻る</button>
-        <button id="useMoveBtn" type="button">わざを使う</button>
-        <button id="useSubMoveBtn" type="button" style="display:none;">サブわざを使う</button>
-        <button id="useFirstClawBtn" type="button" style="display:none;">せんせいのツメで攻撃</button>
-        <button id="useDenkidamaBtn" type="button" style="display:none;">でんきだま発動</button>
-        <button id="endTurnBtn" type="button">番を終了（次へ）</button>
-        <label>攻撃対象: <select id="targetSelect"></select></label>
-        <span id="statusSummary"></span>
+        <label>人間人数:
+          <select id="humanCount">
+            <option value="1" selected>1人（CPU 5）</option>
+            <option value="2">2人（CPU 4）</option>
+            <option value="3">3人（CPU 3）</option>
+            <option value="4">4人（CPU 2）</option>
+            <option value="5">5人（CPU 1）</option>
+            <option value="6">6人（CPU 0）</option>
+          </select>
+        </label>
+        <span class="stat-chip">初期手札: 4枚固定 / 手番ドロー: 2枚 / 手札上限: 4枚</span>
+        <button id="startGame" class="primary" type="button">6人戦を開始</button>
       </div>
-    </div>
-
-    <div id="targetPickerPanel" class="panel picker-box" style="display:none;">
-      <strong id="targetPickerTitle">対象選択</strong>
-      <div id="targetPickerDesc" class="card-effect" style="margin:6px 0;"></div>
-      <div id="targetPickerButtons" class="row"></div>
-      <div class="row" style="margin-top:8px;"><button id="cancelTargetPickerBtn" type="button">キャンセル</button></div>
-    </div>
-
-    <div id="discardPickerPanel" class="panel picker-box" style="display:none;">
-      <strong>手札上限（4枚）超過：トラッシュするカードを選択</strong>
-      <div id="discardPickerDesc" class="card-effect" style="margin:6px 0;"></div>
-      <div id="discardPickerButtons" class="row"></div>
-    </div>
-
-    <div id="starterPanel" class="panel" style="display:none;">
-      <strong>開始時処理：相棒ポケモンを2択から1つ選択</strong>
-      <div id="starterChoices" class="starter-choices"></div>
-    </div>
-
-    <div id="interruptPanel" class="panel interrupt-box" style="display:none;">
-      <strong id="interruptTitle">割り込み確認</strong>
-      <div id="interruptDesc" class="card-effect" style="margin:6px 0;"></div>
-      <div class="row">
-        <button id="useYoketeBtn" type="button">「よけて！」を使う</button>
-        <button id="useSandVeilBtn" type="button" style="display:none;">すながくれ（おてんきでよける）</button>
-        <button id="useKaraburiBtn" type="button" style="display:none;">からぶりほけん（手札2枚消費で命中）</button>
-        <button id="useKoHealBtn" type="button" style="display:none;">キズぐすり（ひんし時HP2回復）</button>
-        <button id="useReviveBtn" type="button" style="display:none;">げんきのかけら（ひんし時HP全回復）</button>
-        <button id="skipYoketeBtn" type="button">使わない（被弾する）</button>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <strong style="font-size:13px;">WebRTC P2P（オフライン版では無効・ローカル権威）</strong>
+        <div class="row" style="margin-top:8px;">
+          <label>招待席: <select id="offerSeat"></select></label>
+          <button id="createOffer" type="button" disabled>Offer作成（ホスト）</button>
+          <button id="acceptAnswer" type="button" disabled>Answer適用（ホスト）</button>
+          <button id="createAnswer" type="button" disabled>Answer作成（参加者）</button>
+        </div>
+        <textarea id="sdpBox" style="margin-top:8px;" placeholder="オフラインモードのためオンライン接続は行いません" disabled></textarea>
       </div>
-    </div>
+    </section>
 
-    <div id="seatsGrid" class="seats"></div>
-    <div class="panel" style="margin-top:12px;">
-      <strong>操作席手札（activeSeat = <span id="viewerSeatLabel">0</span>）</strong>
-      <div id="handView" class="hand"></div>
-    </div>
-    <div class="panel"><strong>進行ログ</strong><pre id="logView"></pre></div>
-  </section>
+    <section id="gameScreen" style="display:none;">
+      <div class="panel hud">
+        <div class="hud-stats">
+          <span id="chipPhase" class="stat-chip">Phase: -</span>
+          <span id="chipTurn" class="stat-chip turn">Turn: -</span>
+          <span id="chipWeather" class="stat-chip weather">天気: -</span>
+          <span id="chipActive" class="stat-chip">手番: -</span>
+          <span id="chipDeck" class="stat-chip">山札: -</span>
+          <span id="chipWinner" class="stat-chip">勝者: 未決</span>
+        </div>
+        <div class="hud-actions">
+          <button id="backToLobby" class="subtle" type="button">ロビーへ戻る</button>
+          <label style="font-size:12px;font-weight:700;">対象: <select id="targetSelect"></select></label>
+          <button id="useMoveBtn" class="primary" type="button">わざを使う</button>
+          <button id="useSubMoveBtn" type="button" style="display:none;">サブわざを使う</button>
+          <button id="useFirstClawBtn" type="button" style="display:none;">せんせいのツメで攻撃</button>
+          <button id="useDenkidamaBtn" type="button" style="display:none;">でんきだま発動</button>
+          <button id="endTurnBtn" type="button">番を終了</button>
+        </div>
+      </div>
+
+      <div id="targetPickerPanel" class="panel picker-box" style="display:none;">
+        <strong id="targetPickerTitle">対象選択</strong>
+        <div id="targetPickerDesc" class="card-effect" style="margin:6px 0;"></div>
+        <div id="targetPickerButtons" class="row"></div>
+        <div class="row" style="margin-top:8px;"><button id="cancelTargetPickerBtn" type="button">キャンセル</button></div>
+      </div>
+
+      <div id="discardPickerPanel" class="panel picker-box" style="display:none;">
+        <strong>手札上限（4枚）超過：トラッシュするカードを選択</strong>
+        <div id="discardPickerDesc" class="card-effect" style="margin:6px 0;"></div>
+        <div id="discardPickerButtons" class="row"></div>
+      </div>
+
+      <div id="starterPanel" class="panel" style="display:none;">
+        <strong>開始時処理：相棒ポケモンを2択から1つ選択</strong>
+        <div id="starterChoices" class="starter-choices"></div>
+      </div>
+
+      <div id="interruptPanel" class="panel interrupt-box" style="display:none;">
+        <strong id="interruptTitle">割り込み確認</strong>
+        <div id="interruptDesc" class="card-effect" style="margin:6px 0;"></div>
+        <div class="row">
+          <button id="useYoketeBtn" class="primary" type="button">「よけて！」を使う</button>
+          <button id="useSandVeilBtn" type="button" style="display:none;">すながくれ（おてんきでよける）</button>
+          <button id="useKaraburiBtn" type="button" style="display:none;">からぶりほけん（手札2枚消費で命中）</button>
+          <button id="useKoHealBtn" type="button" style="display:none;">キズぐすり（ひんし時HP2回復）</button>
+          <button id="useReviveBtn" type="button" style="display:none;">げんきのかけら（ひんし時HP全回復）</button>
+          <button id="skipYoketeBtn" class="danger" type="button">使わない（被弾する）</button>
+        </div>
+      </div>
+
+      <div id="seatsGrid" class="seats"></div>
+
+      <div class="panel" style="margin-top:12px;">
+        <div class="row" style="justify-content:space-between;">
+          <strong>操作席手札（activeSeat = <span id="viewerSeatLabel">0</span>）</strong>
+          <div class="meta-line">
+            <span><span class="badge" style="background:#fee2e2;color:#991b1b;">くらえ</span> 攻撃コスト</span>
+            <span><span class="badge" style="background:#e0f2fe;color:#0369a1;">よけて</span> 割り込み回避</span>
+            <span><span class="badge" style="background:#fef3c7;color:#92400e;">もちもの</span> 装備</span>
+            <span><span class="badge" style="background:#ede9fe;color:#5b21b6;">イベント</span> 効果発動</span>
+          </div>
+        </div>
+        <div id="handView" class="hand"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <strong>進行ログ</strong>
+          <div class="row">
+            <button id="logFilterAll" class="subtle" type="button">すべて</button>
+            <button id="logFilterBattle" class="subtle" type="button">戦闘・手番</button>
+          </div>
+        </div>
+        <div id="logView" class="log-box"></div>
+      </div>
+    </section>
+  </div>
 
   <script>
     const fatalBox = document.getElementById("fatalError");
@@ -199,6 +428,7 @@
     let pendingKoRevive = null;
     let pendingDiscardQueue = [];
     let pendingCpuResume = null;
+    let logFilterMode = "all";
 
     const lobbyScreen = document.getElementById("lobbyScreen");
     const gameScreen = document.getElementById("gameScreen");
@@ -206,7 +436,6 @@
     const seatsGrid = document.getElementById("seatsGrid");
     const handView = document.getElementById("handView");
     const logView = document.getElementById("logView");
-    const statusSummary = document.getElementById("statusSummary");
     const targetSelect = document.getElementById("targetSelect");
     const offerSeatSelect = document.getElementById("offerSeat");
     const starterPanel = document.getElementById("starterPanel");
@@ -215,9 +444,11 @@
     const interruptTitle = document.getElementById("interruptTitle");
     const interruptDesc = document.getElementById("interruptDesc");
     const viewerSeatLabel = document.getElementById("viewerSeatLabel");
+    const useMoveBtn = document.getElementById("useMoveBtn");
     const useSubMoveBtn = document.getElementById("useSubMoveBtn");
     const useFirstClawBtn = document.getElementById("useFirstClawBtn");
     const useDenkidamaBtn = document.getElementById("useDenkidamaBtn");
+    const endTurnBtn = document.getElementById("endTurnBtn");
     const useYoketeBtn = document.getElementById("useYoketeBtn");
     const useSandVeilBtn = document.getElementById("useSandVeilBtn");
     const useKaraburiBtn = document.getElementById("useKaraburiBtn");
@@ -230,6 +461,13 @@
     const discardPickerPanel = document.getElementById("discardPickerPanel");
     const discardPickerDesc = document.getElementById("discardPickerDesc");
     const discardPickerButtons = document.getElementById("discardPickerButtons");
+
+    const chipPhase = document.getElementById("chipPhase");
+    const chipTurn = document.getElementById("chipTurn");
+    const chipWeather = document.getElementById("chipWeather");
+    const chipActive = document.getElementById("chipActive");
+    const chipDeck = document.getElementById("chipDeck");
+    const chipWinner = document.getElementById("chipWinner");
 
     for (let i = 0; i < SEAT_COUNT; i += 1) {
       const opt = document.createElement("option");
@@ -250,6 +488,7 @@
     const isHeldCard = (c) => Boolean(c && (c.category === "held" || HELD_SET.has(c.name)));
     const isKuraeCard = (c) => Boolean(c && (c.category === "kurae" || c.type === "kurae" || c.name === "くらえ！" || c.name === "くらえ"));
     const isYoketeCard = (c) => Boolean(c && (c.category === "yokete" || c.type === "yokete" || c.name === "よけて！" || c.name === "よけて"));
+    const getCardKind = (c) => (isKuraeCard(c) ? "kurae" : isYoketeCard(c) ? "yokete" : isHeldCard(c) ? "held" : "event");
     const findKuraeIndex = (player, requireParalysisSafe = false) => (player?.hand || []).findIndex((c) => isKuraeCard(c) && (!requireParalysisSafe || !c.weather || c.weather === "sunny" || c.weather === "sunny_cloudy"));
     const findWeatherCostCardIndex = (player, weathers) => (player?.hand || []).findIndex((c) => weathers.includes(c.weather));
     const hasDokushuInPlay = () => Boolean(state?.seats?.some((s) => !s.knockedOut && s.pokemon?.abilityName === "どくしゅ"));
@@ -323,7 +562,6 @@
       const drawn = state.deck.pop();
       let w = drawn?.weather || WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
       if (drawn) state.discard.push(drawn);
-
       if (actorSeat !== null) {
         const sunUser = state.seats.find((s, idx) => !s.knockedOut && s.pokemon?.abilityName === "ひでり" && !hasGasBlockedSeat(idx) && s.hand.some((c) => c.weather === "sunny" || c.weather === "sunny_cloudy"));
         if (sunUser && !sunUser.isCpu) {
@@ -485,9 +723,7 @@
         }
         appendLog(`席${seatIndex}の行動：割り込みで「${used.name}」を使用し復活（HP ${p.hp}/${p.maxHp}）`);
       } else if (p) {
-        p.hp = 0;
-        p.knockedOut = true;
-        p.roleRevealed = true;
+        p.hp = 0; p.knockedOut = true; p.roleRevealed = true;
         appendLog(`席${seatIndex}の行動：復活を見送り退場（役職公開：${p.role?.name || "不明"}）`);
       }
       state.pendingInterrupt = null;
@@ -545,7 +781,7 @@
             else if (cur.kind === "card") executeCardWithTarget(cur.actorSeat, cur.handIndex, seatIdx, cur.mode);
           } else {
             if (selected.has(seatIdx)) { selected.delete(seatIdx); btn.style.background = ""; }
-            else if (selected.size < maxSelect) { selected.add(seatIdx); btn.style.background = "#ddf4ff"; }
+            else if (selected.size < maxSelect) { selected.add(seatIdx); btn.style.background = "#e0f2fe"; }
           }
         });
         targetPickerButtons.appendChild(btn);
@@ -553,6 +789,7 @@
       if (maxSelect > 1) {
         const confirmBtn = document.createElement("button");
         confirmBtn.type = "button";
+        confirmBtn.className = "primary";
         confirmBtn.textContent = `確定（最大${maxSelect}体）`;
         confirmBtn.addEventListener("click", () => {
           const targets = Array.from(selected);
@@ -610,13 +847,21 @@
       flushDiscardQueue();
     }
 
+    function getCardPlayReason(card, selfSeat) {
+      if (!state || state.winner) return "ゲーム終了";
+      if (state.phase !== "main") return "メインフェーズ外";
+      if (state.activeSeat !== viewerSeat || !selfSeat || selfSeat.knockedOut || selfSeat.isCpu) return "手番外";
+      if (isYoketeCard(card)) return "割り込み専用";
+      if (isKuraeCard(card)) return "わざ使用時に自動消費";
+      if (card.name === "げんきのかけら") return "ひんし時専用";
+      if (card.name === "プラスパワー" && (selfSeat.markers?.plusPower || 0) >= 1) return "装着上限(1)";
+      if (card.name === "ディフェンダー" && (selfSeat.markers?.defender || 0) >= 1) return "装着上限(1)";
+      if ((card.name === "キズぐすり" || card.name === "キズぐすり・なんでもなおし") && selfSeat.flags?.stonesEdgeNoHeal) return "回復不可";
+      return "";
+    }
+
     function canPlayCardNow(card, selfSeat) {
-      if (!state || state.winner || state.phase !== "main" || state.activeSeat !== viewerSeat || !selfSeat || selfSeat.knockedOut || selfSeat.isCpu) return false;
-      if (isYoketeCard(card) || isKuraeCard(card) || card.name === "げんきのかけら") return false;
-      if (card.name === "プラスパワー" && (selfSeat.markers?.plusPower || 0) >= 1) return false;
-      if (card.name === "ディフェンダー" && (selfSeat.markers?.defender || 0) >= 1) return false;
-      if ((card.name === "キズぐすり" || card.name === "キズぐすり・なんでもなおし") && selfSeat.flags?.stonesEdgeNoHeal) return false;
-      return true;
+      return getCardPlayReason(card, selfSeat) === "";
     }
 
     function canUseAbilityNow(seatView) {
@@ -699,7 +944,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "starter-btn";
-          btn.innerHTML = `<strong>${candidate.name}</strong>（HP ${candidate.hp} / ${candidate.moveName} ${candidate.movePower}）<div class="card-effect">${getPokemonEffectText(candidate)}</div>`;
+          btn.innerHTML = `<div class="card-head"><span>${candidate.name}</span><span>HP ${candidate.hp}</span></div><div style="font-size:12px;margin:4px 0;">わざ: <strong>${candidate.moveName}</strong>（威力 ${candidate.movePower}）</div><div class="card-effect">${getPokemonEffectText(candidate)}</div>`;
           btn.addEventListener("click", () => {
             assignPokemonToSeat(seatIndex, candidate);
             appendLog(`席${seatIndex}の行動：相棒「${candidate.name}」を選択`);
@@ -788,7 +1033,6 @@
       const player = state.seats[seatIndex], card = player?.hand?.[handIndex];
       if (!card) return;
       appendLog(`席${seatIndex}の行動：カード「${card.name}」を使用（対象:席${targetSeat}）`);
-
       if (card.name === "きんのたま") {
         player.hand.splice(handIndex, 1); state.discard.push(card);
         const d = drawFromStateDeck(targetSeat, 2);
@@ -851,9 +1095,7 @@
         let cur = seatIndex;
         for (let i = 0; i < SEAT_COUNT; i += 1) {
           const s = state.seats[cur];
-          if (s && !s.knockedOut && weatherCheck(seatIndex) === "thunderstorm") {
-            applyDirectDamage(cur, 1, { countForDefender: false });
-          }
+          if (s && !s.knockedOut && weatherCheck(seatIndex) === "thunderstorm") applyDirectDamage(cur, 1, { countForDefender: false });
           cur = nextSeatCounterClockwise(cur);
         }
       } else if (card.name === "きのみ大豊作") {
@@ -977,9 +1219,7 @@
           applyMoveSecondaryStatus(attackerSeat, targetSeat);
           if (attacker.heldItem?.name === "いのちのたま" && attacker.hp > 1) attacker.hp -= 1;
           if (attacker.pokemon?.moveName === "すてみタックル" && attacker.hp > 1) attacker.hp -= 1;
-          if (attacker.pokemon?.moveName === "ストーンエッジ" && defender.hp <= 0) {
-            defender.flags = { ...(defender.flags || {}), stonesEdgeNoHeal: true };
-          }
+          if (attacker.pokemon?.moveName === "ストーンエッジ" && defender.hp <= 0) defender.flags = { ...(defender.flags || {}), stonesEdgeNoHeal: true };
         }
         if (defender.hp <= 0 && !defender.knockedOut) {
           const reviveIdx = findKoReviveCardIndex(defender);
@@ -1079,9 +1319,7 @@
         state.discard.push(...attacker.hand.splice(0, 1));
         bonusDamage += 1;
       }
-      if (attacker.pokemon?.abilityName === "じしんかじょう" && !hasGasBlockedSeat(attackerSeat)) {
-        drawFromStateDeck(attackerSeat, 1);
-      }
+      if (attacker.pokemon?.abilityName === "じしんかじょう" && !hasGasBlockedSeat(attackerSeat)) drawFromStateDeck(attackerSeat, 1);
       if (defender.pokemon?.abilityName === "プレッシャー" && !hasGasBlockedSeat(primary) && attacker.hand.length > 0) {
         state.discard.push(...attacker.hand.splice(0, 1));
         appendLog(`プレッシャー：席${attackerSeat}が手札1枚トラッシュ`);
@@ -1129,7 +1367,6 @@
       const resume = pendingCpuResume;
       pendingCpuResume = null;
       if (!resume) return;
-
       const seatIndex = resume.seatIndex;
       const player = state.seats[seatIndex];
       if (player && player.isCpu && !player.knockedOut) {
@@ -1223,18 +1460,9 @@
           pokemon: { id: "", name: "未選択", moveName: "-", movePower: 0, abilityName: "-", effect: "" }
         }));
         state = createInitialGameState(master, roles, normalizeDeckNames(deck));
-        state.revealAllRoles = false;
-        state.winner = null;
-        state.log = [];
-        pendingInterruptData = null;
-        pendingKoRevive = null;
-        pendingDiscardQueue = [];
-        pendingCpuResume = null;
-        for (const s of state.seats) {
-          s.hand = [];
-          s.roleRevealed = Boolean(s.role?.public);
-          s.flags = {};
-        }
+        state.revealAllRoles = false; state.winner = null; state.log = [];
+        pendingInterruptData = null; pendingKoRevive = null; pendingDiscardQueue = []; pendingCpuResume = null;
+        for (const s of state.seats) { s.hand = []; s.roleRevealed = Boolean(s.role?.public); s.flags = {}; }
         state.phase = "starter_select";
         const leaderSeat = Math.max(0, state.seats.findIndex((s) => s.role?.id === "leader"));
         viewerSeat = leaderSeat;
@@ -1253,6 +1481,36 @@
       render();
     }
 
+    function roleBadgeClass(roleId, canShow) {
+      if (!canShow) return "role-secret";
+      if (roleId === "leader") return "role-leader";
+      if (roleId === "rocket") return "role-rocket";
+      if (roleId === "challenger") return "role-challenger";
+      if (roleId === "trainer") return "role-trainer";
+      return "role-secret";
+    }
+
+    function renderLogLines() {
+      const lines = state.log || [];
+      const filtered = lines
+        .map((line, idx) => ({ line, idx }))
+        .filter(({ line }) => {
+          if (logFilterMode !== "battle") return true;
+          return /手番|攻撃|ダメ|退場|勝敗|よけて|復活|くらえ/.test(line);
+        });
+      logView.innerHTML = filtered
+        .map(({ line, idx }) => {
+          let cls = "log-line";
+          if (/手番開始|ゲーム開始/.test(line)) cls += " turn";
+          else if (/攻撃|ダメ|くらえ|よけて/.test(line)) cls += " attack";
+          else if (/退場|勝敗/.test(line)) cls += " ko";
+          else if (/ドロー/.test(line)) cls += " draw";
+          return `<div class="${cls}">#${idx + 1} ${line}</div>`;
+        })
+        .join("");
+      logView.scrollTop = logView.scrollHeight;
+    }
+
     function render() {
       if (!state) return;
       const effectiveWinner = state.winner || null;
@@ -1269,7 +1527,17 @@
       viewerSeatLabel.textContent = String(viewerSeat);
       syncTargetSelect(state.activeSeat);
       const selectedTarget = Number(targetSelect.value);
-      statusSummary.textContent = `Phase:${state.phase} | Turn ${state.turnNumber} | 天気:${formatWeather(state.weather)} | 手番:席${state.activeSeat} | 山札:${state.deck.length} | 勝者:${formatWinnerRole(effectiveWinner)}`;
+
+      chipPhase.textContent = `Phase: ${state.phase}`;
+      chipTurn.textContent = `Turn: ${state.turnNumber}`;
+      chipWeather.textContent = `天気: ${formatWeather(state.weather)}`;
+      chipActive.textContent = `手番: 席${state.activeSeat}`;
+      chipDeck.textContent = `山札: ${state.deck.length}`;
+      chipWinner.textContent = `勝者: ${formatWinnerRole(effectiveWinner)}`;
+
+      const isHumanMain = state.phase === "main" && !effectiveWinner && !state.seats[state.activeSeat]?.isCpu;
+      useMoveBtn.disabled = !isHumanMain;
+      endTurnBtn.disabled = !isHumanMain;
 
       if (pendingKoRevive) {
         interruptPanel.style.display = "block";
@@ -1284,7 +1552,7 @@
         useKoHealBtn.style.display = "none"; useReviveBtn.style.display = "none";
         const pi = pendingInterruptData, def = state.seats[pi.targetSeat], atk = state.seats[pi.attackerSeat];
         interruptTitle.textContent = `割り込み確認：席${pi.targetSeat}の防御`;
-        interruptDesc.textContent = `席${pi.attackerSeat}から攻撃を受けています。`;
+        interruptDesc.textContent = `席${pi.attackerSeat}（${atk?.pokemon?.name || "相手"}）から攻撃を受けています。`;
         useYoketeBtn.style.display = pi.yoketeIdx !== -1 ? "inline-block" : "none";
         const hasSand = !def.heldItem && def.pokemon?.abilityName === "すながくれ" && def.hand.some((c) => c.weather === "sunny" || c.weather === "sunny_cloudy");
         useSandVeilBtn.style.display = hasSand ? "inline-block" : "none";
@@ -1296,30 +1564,60 @@
       seatsGrid.innerHTML = "";
       for (const s of state.seats) {
         const canShowRole = Boolean(allRolesRevealed || s.roleRevealed || s.knockedOut || s.role?.public || s.seat === viewerSeat);
-        const div = document.createElement("div");
+        const isActive = s.seat === state.activeSeat;
         const isTarget = !s.knockedOut && s.seat === selectedTarget;
-        div.className = `seat ${s.seat === state.activeSeat ? "active" : ""} ${s.knockedOut ? "ko" : ""} ${isTarget ? "selected-target" : ""}`;
+        const ratio = s.maxHp > 0 ? Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100)) : 0;
+        const hpCls = ratio <= 25 ? "low" : ratio <= 60 ? "mid" : "";
         const poke = s.pokemon || { name: "未選択", moveName: "-", movePower: 0 };
-        const heldHtml = s.heldItem ? `<div class="held-box"><div><strong>もちもの: ${s.heldItem.name}</strong></div><div class="card-effect">${getCardEffectText(s.heldItem)}</div></div>` : `<div class="held-box">もちもの: なし</div>`;
+
+        const div = document.createElement("div");
+        div.className = `seat ${isActive ? "active" : ""} ${s.knockedOut ? "ko" : ""} ${isTarget ? "selected-target" : ""}`;
         div.innerHTML = `
-          <div><strong>席 ${s.seat}</strong> ${s.isCpu ? "[CPU]" : "[人間]"} | 役割: ${canShowRole ? (s.role?.name || "不明") : "非公開"} ${isTarget ? " [対象]" : ""}</div>
-          <div class="card-effect">勝利条件: ${canShowRole ? (ROLE_VICTORY_TEXT[s.role?.id] || "") : "退場時または勝敗決定時に公開"}</div>
-          <div>HP: ${s.hp}/${s.maxHp} | 手札: ${s.hand.length}</div>
-          <div class="marker-line">マーカー: +P=${s.markers.plusPower}, D=${s.markers.defender} | 状態: ${formatStatuses(s.statuses)}</div>
-          <div class="poke-box"><div><strong>${poke.name}</strong>（${poke.moveName} / ${poke.movePower}）</div><div class="card-effect">${getPokemonEffectText(poke)}</div></div>
-          ${heldHtml}
+          <div class="seat-head">
+            <span class="seat-name">席 ${s.seat} ${s.isCpu ? "[CPU]" : "[人間]"}</span>
+            <div class="badges">
+              <span class="badge ${roleBadgeClass(s.role?.id, canShowRole)}">${canShowRole ? (s.role?.name || "不明") : "役職非公開"}</span>
+              ${isActive ? `<span class="badge active-tag">手番中</span>` : ""}
+              ${isTarget ? `<span class="badge target-tag">対象</span>` : ""}
+            </div>
+          </div>
+          <div class="hp-wrap">
+            <div class="hp-meta"><span>HP ${s.hp}/${s.maxHp}</span><span>手札 ${s.hand.length}枚</span></div>
+            <div class="hp-bar"><div class="hp-fill ${hpCls}" style="width:${ratio}%"></div></div>
+          </div>
+          <div class="meta-line">
+            <span>+P: ${s.markers.plusPower}</span>
+            <span>D: ${s.markers.defender}</span>
+            <span>状態: ${formatStatuses(s.statuses)}</span>
+          </div>
+          <div class="poke-box">
+            <div class="poke-top"><span>${poke.name}</span><span>${poke.moveName} / 威力 ${poke.movePower}</span></div>
+            <div class="card-effect" style="margin-top:4px;">${getPokemonEffectText(poke)}</div>
+          </div>
+          <div class="held-box">
+            ${s.heldItem ? `<strong>もちもの: ${s.heldItem.name}</strong><div class="card-effect">${getCardEffectText(s.heldItem)}</div>` : `<span>もちもの: なし</span>`}
+          </div>
+          <div class="card-note">勝利条件: ${canShowRole ? (ROLE_VICTORY_TEXT[s.role?.id] || "") : "退場時または勝敗決定時に公開"}</div>
         `;
+
         if (!s.knockedOut && s.seat !== state.activeSeat && state.phase === "main") {
-          const btn = document.createElement("button"); btn.type = "button"; btn.style.marginTop = "6px"; btn.textContent = "この席を対象にする";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "この席を対象にする";
           btn.addEventListener("click", () => { targetSelect.value = String(s.seat); render(); });
           div.appendChild(btn);
         }
         if (canUseAbilityNow(s)) {
-          const abBtn = document.createElement("button"); abBtn.type = "button"; abBtn.className = "ability-btn"; abBtn.textContent = `特性「${poke.abilityName}」を使う`;
+          const abBtn = document.createElement("button");
+          abBtn.type = "button";
+          abBtn.className = "ability-btn";
+          abBtn.textContent = `特性「${poke.abilityName}」を使う`;
           abBtn.addEventListener("click", () => useActiveAbility(s.seat));
           div.querySelector(".poke-box").appendChild(abBtn);
         } else if (s.seat === state.activeSeat && abilityKuraeWaived) {
-          const badge = document.createElement("div"); badge.className = "ability-badge"; badge.textContent = "✓ 特性効果で「くらえ！」省略可能";
+          const badge = document.createElement("div");
+          badge.className = "ability-badge";
+          badge.textContent = "✓ 特性効果で「くらえ！」省略可能";
           div.querySelector(".poke-box").appendChild(badge);
         }
         seatsGrid.appendChild(div);
@@ -1334,29 +1632,42 @@
       useDenkidamaBtn.style.display = (self?.heldItem?.name === "でんきだま" && state.phase === "main" && !state.winner) ? "inline-block" : "none";
 
       (self?.hand || []).forEach((card, idx) => {
-        const cDiv = document.createElement("div"); cDiv.className = "card";
-        cDiv.insertAdjacentHTML("beforeend", `<div><strong>${card.name}</strong> ${formatWeather(card.weather)}</div><div class="card-effect">${getCardEffectText(card)}</div>`);
-        if (canPlayCardNow(card, self)) {
-          const btn = document.createElement("button"); btn.type = "button"; btn.textContent = isHeldCard(card) ? "このもちものを装備する" : "このカードを使う";
+        const kind = getCardKind(card);
+        const reason = getCardPlayReason(card, self);
+        const cDiv = document.createElement("div");
+        cDiv.className = `card kind-${kind}`;
+        cDiv.innerHTML = `
+          <div>
+            <div class="card-head"><span>${card.name}</span><span>${formatWeather(card.weather)}</span></div>
+            <div class="card-effect" style="margin-top:4px;">${getCardEffectText(card)}</div>
+          </div>
+          <div class="card-note">${reason ? `状態: ${reason}` : "使用可能"}</div>
+        `;
+        if (reason === "") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "primary";
+          btn.textContent = isHeldCard(card) ? "装備する" : "使う";
           btn.addEventListener("click", () => playHandCard(idx));
           cDiv.appendChild(btn);
         }
         handView.appendChild(cDiv);
       });
 
-      logView.textContent = (state.log || []).join("\n");
-      logView.scrollTop = logView.scrollHeight;
+      renderLogLines();
     }
 
+    document.getElementById("logFilterAll").addEventListener("click", () => { logFilterMode = "all"; renderLogLines(); });
+    document.getElementById("logFilterBattle").addEventListener("click", () => { logFilterMode = "battle"; renderLogLines(); });
     document.getElementById("startGame").addEventListener("click", startGame);
     document.getElementById("backToLobby").addEventListener("click", () => setScreen("lobby"));
     document.getElementById("cancelTargetPickerBtn").addEventListener("click", () => { pendingTargetAction = null; targetPickerPanel.style.display = "none"; render(); });
     targetSelect.addEventListener("change", () => render());
-    document.getElementById("useMoveBtn").addEventListener("click", () => { if (state?.phase === "main" && !state.seats[state.activeSeat]?.isCpu) useMoveOnTarget(state.activeSeat, Number(targetSelect.value)); });
+    useMoveBtn.addEventListener("click", () => { if (state?.phase === "main" && !state.seats[state.activeSeat]?.isCpu) useMoveOnTarget(state.activeSeat, Number(targetSelect.value)); });
     useSubMoveBtn.addEventListener("click", () => { if (state?.phase === "main" && !state.seats[state.activeSeat]?.isCpu) useSubMoveOnTarget(state.activeSeat, Number(targetSelect.value)); });
     useFirstClawBtn.addEventListener("click", () => { if (state?.phase === "main") useFirstClawOnTarget(viewerSeat, Number(targetSelect.value)); });
     useDenkidamaBtn.addEventListener("click", () => openTargetPicker({ kind: "denkidama", actorSeat: viewerSeat, label: "でんきだま" }));
-    document.getElementById("endTurnBtn").addEventListener("click", () => {
+    endTurnBtn.addEventListener("click", () => {
       if (!state || state.winner || state.phase !== "main" || state.seats[state.activeSeat]?.isCpu) return;
       const cur = state.activeSeat;
       appendLog(`席${cur}の行動：番を終了`);
