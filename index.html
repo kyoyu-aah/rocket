@@ -198,6 +198,7 @@
     let pendingInterruptData = null;
     let pendingKoRevive = null;
     let pendingDiscardQueue = [];
+    let pendingCpuResume = null;
 
     const lobbyScreen = document.getElementById("lobbyScreen");
     const gameScreen = document.getElementById("gameScreen");
@@ -323,7 +324,6 @@
       let w = drawn?.weather || WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
       if (drawn) state.discard.push(drawn);
 
-      // ひでり（キュウコン）によるおてんき入れ替え
       if (actorSeat !== null) {
         const sunUser = state.seats.find((s, idx) => !s.knockedOut && s.pokemon?.abilityName === "ひでり" && !hasGasBlockedSeat(idx) && s.hand.some((c) => c.weather === "sunny" || c.weather === "sunny_cloudy"));
         if (sunUser && !sunUser.isCpu) {
@@ -421,7 +421,6 @@
       target.hp = Math.max(0, target.hp - dmg);
       appendLog(`ダメージ：席${targetSeat}に${dmg}ダメ（HP ${target.hp}/${target.maxHp}）`);
 
-      // 被弾時のもちもの／特性反撃
       if (countForDefender && dmg > 0 && attackerSeat !== null && attackerSeat !== targetSeat) {
         const atk = state.seats[attackerSeat];
         if (target.heldItem?.name === "どくバリ") {
@@ -496,6 +495,7 @@
       if (typeof continuation === "function") continuation();
       syncKnockouts();
       state.winner = evaluateStrictWinner();
+      resumeAfterInterruptIfNeeded();
       syncAndRender();
     }
 
@@ -997,6 +997,7 @@
       pendingInterruptData = null;
       state.phase = "main";
       state.winner = evaluateStrictWinner();
+      resumeAfterInterruptIfNeeded();
       syncAndRender();
     }
 
@@ -1105,6 +1106,46 @@
       finalizeAttack(attackerSeat, targets, false, { bonusDamage });
     }
 
+    function runCpuRemainingActions(seatIndex, actions) {
+      const player = state.seats[seatIndex];
+      if (!player || player.knockedOut) return;
+      for (let i = 0; i < actions.length; i += 1) {
+        const act = actions[i];
+        if (act.type === "attach_marker" && act.marker === "plusPower" && player.markers.plusPower < 1) {
+          const idx = player.hand.findIndex((c) => c.name === "プラスパワー");
+          if (idx !== -1) { player.hand.splice(idx, 1); player.markers.plusPower = 1; appendLog(`席${seatIndex}(CPU)がプラスパワーを装着`); }
+        } else if (act.type === "attack") {
+          useMoveOnTarget(seatIndex, act.targetSeat, { bypassPicker: true });
+          if (state.phase === "interrupt") {
+            pendingCpuResume = { seatIndex, remainingActions: actions.slice(i + 1) };
+            return;
+          }
+        }
+      }
+    }
+
+    function resumeAfterInterruptIfNeeded() {
+      if (!state || state.winner || state.phase !== "main") return;
+      const resume = pendingCpuResume;
+      pendingCpuResume = null;
+      if (!resume) return;
+
+      const seatIndex = resume.seatIndex;
+      const player = state.seats[seatIndex];
+      if (player && player.isCpu && !player.knockedOut) {
+        if (resume.remainingActions?.length) {
+          runCpuRemainingActions(seatIndex, resume.remainingActions);
+          if (state.phase === "interrupt" || state.winner) return;
+        }
+        applyEndOfTurnEffects(seatIndex);
+        state.winner = evaluateStrictWinner();
+        if (state.winner) return;
+        state.turnNumber += 1;
+        state.activeSeat = nextSeatCounterClockwise(seatIndex);
+      }
+      beginSeatTurn(state.activeSeat);
+    }
+
     function runCpuUntilHumanTurn() {
       let guard = 0;
       while (state && !state.winner && state.phase === "main" && state.seats[state.activeSeat]?.isCpu && guard++ < 40) {
@@ -1121,15 +1162,8 @@
         appendLog(`席${seatIndex}(CPU)の手番開始（+${drew}ドロー / 手札${player.hand.length}枚）`);
         if (!blocked) {
           const plan = planCpuTurn(state, seatIndex, { skipAttack: false });
-          for (const act of plan.actions || []) {
-            if (act.type === "attach_marker" && act.marker === "plusPower" && player.markers.plusPower < 1) {
-              const idx = player.hand.findIndex((c) => c.name === "プラスパワー");
-              if (idx !== -1) { player.hand.splice(idx, 1); player.markers.plusPower = 1; appendLog(`席${seatIndex}(CPU)がプラスパワーを装着`); }
-            } else if (act.type === "attack") {
-              useMoveOnTarget(seatIndex, act.targetSeat, { bypassPicker: true });
-              if (state.phase === "interrupt") return;
-            }
-          }
+          runCpuRemainingActions(seatIndex, plan.actions || []);
+          if (state.phase === "interrupt") return;
         }
         applyEndOfTurnEffects(seatIndex);
         state.winner = evaluateStrictWinner();
@@ -1138,7 +1172,7 @@
         state.activeSeat = nextSeatCounterClockwise(seatIndex);
       }
       if (state && !state.winner && state.phase === "main" && !state.seats[state.activeSeat]?.isCpu) {
-        viewerSeat = state.activeSeat;
+        beginSeatTurn(state.activeSeat);
       }
     }
 
@@ -1157,7 +1191,6 @@
         return;
       }
 
-      // かがくへんかガス（マタドガス）
       const gasUser = state.seats.find((s, i) => i !== seatIndex && !s.knockedOut && s.pokemon?.abilityName === "かがくへんかガス" && s.hand.length > 0);
       if (gasUser && !gasUser.isCpu && confirm(`特性「かがくへんかガス」：手札1枚をトラッシュして席${seatIndex}の特性を無効化しますか？`)) {
         state.discard.push(...gasUser.hand.splice(0, 1));
@@ -1196,6 +1229,7 @@
         pendingInterruptData = null;
         pendingKoRevive = null;
         pendingDiscardQueue = [];
+        pendingCpuResume = null;
         for (const s of state.seats) {
           s.hand = [];
           s.roleRevealed = Boolean(s.role?.public);
