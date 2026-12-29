@@ -22,7 +22,33 @@
     .mode-pill { background: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
     .error-box { background: var(--danger-bg); border: 2px solid var(--danger); color: #7f1d1d; border-radius: 8px; padding: 6px 10px; display: none; white-space: pre-wrap; }
     .banner-winner { background: var(--success-bg); border: 2px solid var(--success); color: #14532d; border-radius: 8px; padding: 8px 12px; display: none; font-weight: 800; flex: 0 0 auto; }
-    .toast-bar { background: #0f172a; color: #f8fafc; border-left: 5px solid #38bdf8; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 11px; display: none; flex: 0 0 auto; }
+    .toast-bar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 900;
+      max-width: min(92vw, 680px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
     .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
     .hud { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; flex: 0 0 auto; }
     .hud-stats, .hud-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
@@ -85,7 +111,22 @@
     .interrupt-box { border: 2px solid var(--danger); background: var(--danger-bg); }
     .picker-box { border: 2px solid var(--primary); background: #f0f9ff; }
     .choice-box { border: 2px solid var(--warn); background: var(--warn-bg); }
-    .cpu-compact { flex: 0 0 auto; padding: 5px 8px; font-size: 10px; }
+    .cpu-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 168px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 9px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 0 0 auto;
+    }
     .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     textarea { width: 100%; min-height: 58px; font-family: ui-monospace, monospace; font-size: 11px; border-radius: 8px; border: 1px solid var(--border); padding: 6px; }
     button, select { border-radius: 7px; border: 1px solid #94a3b8; padding: 4px 8px; font-size: 11px; background: #fff; color: var(--text); cursor: pointer; font-weight: 700; }
@@ -206,6 +247,11 @@
         </div>
 
         <div class="right-col">
+          <div class="row" style="justify-content:space-between;flex:0 0 auto;">
+            <span style="font-size:10px;font-weight:700;color:var(--muted);">操作・割り込み</span>
+            <span id="cpuQueueView" class="cpu-mini" title="CPU進行キュー">CPU:待機</span>
+          </div>
+
           <div id="choicePickerPanel" class="panel choice-box" style="display:none;">
             <strong id="choicePickerTitle">効果の選択</strong>
             <div id="choicePickerDesc" class="card-effect" style="margin:4px 0;"></div>
@@ -241,11 +287,6 @@
           <div id="starterPanel" class="panel" style="display:none;">
             <strong>開始時処理：相棒ポケモン2択</strong>
             <div id="starterChoices" class="starter-choices"></div>
-          </div>
-
-          <div class="panel cpu-compact">
-            <strong>CPUキュー</strong>
-            <span id="cpuQueueView" class="card-effect" style="margin-left:6px;">待機中</span>
           </div>
         </div>
       </div>
@@ -377,11 +418,11 @@
 
     function triggerActionEffect(text, seats = []) {
       appendLog(text);
-      actionToast.style.display = "block";
       actionToast.textContent = `▶ ${text}`;
+      actionToast.classList.add("show");
       pulsedSeats = new Set(seats.filter((x) => typeof x === "number"));
       if (toastTimerId) clearTimeout(toastTimerId);
-      toastTimerId = setTimeout(() => { actionToast.style.display = "none"; pulsedSeats.clear(); render(); }, 1300);
+      toastTimerId = setTimeout(() => { actionToast.classList.remove("show"); pulsedSeats.clear(); render(); }, 1300);
     }
 
     function hasPendingDiscardBlock() {
@@ -713,7 +754,6 @@
       state.activeSeat = leaderSeat; viewerSeat = leaderSeat; beginSeatTurn(leaderSeat);
     }
 
-    // 特殊状態（やけど・どく）は「そのポケモン自身の番終了時」にのみダメージ
     function applyEndOfTurnEffects(seatIndex, resumeSpec = null) {
       const player = state.seats[seatIndex];
       if (player && !player.knockedOut) {
@@ -820,7 +860,6 @@
       executeCardWithTarget(seatIndex, handIndex, Number(targetSelect.value));
     }
 
-    // お天気チェックによる追加効果は自動判定（任意選択にしない）
     function applyMoveSecondaryStatus(attackerSeat, targetSeat) {
       const attacker = state.seats[attackerSeat], defender = state.seats[targetSeat]; if (!attacker || !defender || defender.knockedOut) return;
       const move = attacker.pokemon?.moveName || "", hints = parseEffectHints(getPokemonEffectText(attacker.pokemon));
@@ -1023,13 +1062,13 @@
       useMoveBtn.disabled = !isHumanMain; endTurnBtn.disabled = !isHumanMain;
       skipCpuBtn.disabled = discardBlocked || (!state.seats[state.activeSeat]?.isCpu && cpuStepQueue.length === 0);
 
-      // CPUキューは圧縮表示
-      if (discardBlocked) cpuQueueView.textContent = "手札4枚調整待ち";
-      else if (pendingCpuResume) cpuQueueView.textContent = `再開待:席${pendingCpuResume.seatIndex}`;
+      if (discardBlocked) cpuQueueView.textContent = "CPU:停(4枚)";
+      else if (pendingCpuResume) cpuQueueView.textContent = `CPU:再(席${pendingCpuResume.seatIndex})`;
       else if (cpuStepQueue.length > 0) {
-        const head = cpuStepQueue.slice(0, 2).map((st) => `席${st.seatIndex}:${st.type}`).join("→");
-        cpuQueueView.textContent = `${head}${cpuStepQueue.length > 2 ? ` (+${cpuStepQueue.length - 2})` : ""}`;
-      } else cpuQueueView.textContent = "待機中";
+        const head = cpuStepQueue[0];
+        const rest = cpuStepQueue.length - 1;
+        cpuQueueView.textContent = `CPU:席${head.seatIndex}${rest > 0 ? `+${rest}` : ""}`;
+      } else cpuQueueView.textContent = "CPU:待機";
 
       if (pendingKoRevive) {
         interruptPanel.style.display = "block"; const isFull = pendingKoRevive.cardName === "げんきのかけら";
